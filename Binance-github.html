@@ -254,8 +254,8 @@
 </div>
 
 <script>
-/* fapi 双域接管(2026-10-28): topMovers/ticker/klines 全部 REST 请求统一收口到
-   REST_BASES + fapi(), 单域旧常量(REST/TICKER_URL/PIN_REST)已删除 */
+/* fapi 多源接管(2026-12-11): topMovers/ticker/klines 全部 REST 请求统一收口到
+   REST_BASES + fapi()，支持 HTTP 直连与网页镜像 WebSocket 隧道。 */
 const WS_BASES = ["wss://fstream.yshyqxx.com/market/stream", "wss://fstream.binance.com/stream"];   // 主=币安镜像, 末位=币安官方(代理环境可用/直连被墙; 官方无topMovers异动流但kline+aggTrade完整, 插针不受影响)
 let wsBaseIdx = 0;   // 当前WS候选(连续失败自动切换)
 /* Bitget 二源(2026-10-28 实测打通): wss://stream.bitget.cloud 国内域直连, 无 Origin 校验;
@@ -266,17 +266,112 @@ const CALIBRATE_MS  = 30000;   // REST 兜底校准(30s)，WS 驱动实时，RES
 const REST_RETRY_MS = 3000;    // 初始拉取失败重试间隔
 const MAX_ITEMS     = 500;      // 内存中保留的最大条数
 const RENDER_LIMIT  = 40;       // DOM 中最多渲染的条数(性能关键, 减少卡顿)
-/* ★ REST 域名双备份(2026-10-28 用户线索 4 域实测仅 cagxfucoftt.com 可用):
-   fapi 全镜像同源, 主域挂掉自动切到备用域, 之后粘性使用新域(恢复后下轮再试主域)。
-   WS 推送不掉线与此无关——WS 腿在别处(币安主 WS + Bitget 二源), 这里只护 REST 对账/修复腿。 */
-const REST_BASES = ["https://www.edhojmmldkl.com", "https://www.icnguxncf.com", "https://www.cagxfucoftt.com", "https://fapi.binance.com"];   // ★r18(域探测实锤): 首位=edhojmmldkl(独立后端,binance_analysis 同源, 2026-10-31 探测 200/945条/246ms); icnguxncf 与 cagxfucoftt 实测同一后端(同 IP banned 记录共生死, 双域冗余是假冗余) 保留作中位——锁解除后粘性优先命中首位, 一旦旧域 banned 60s 后重试仍先打独立健康域; 末位=币安官方API(代理环境可用, 直连被墙, 仅当镜像全挂才用)
+/* REST 多源备份(2026-12-11):
+   直接 HTTP 源优先；新网页镜像通过各自的 /c WebSocket 隧道请求相同 /fapi/v1 数据。
+   bsmkweb.net 当前只是跳转入口，其实际目标 usnbweb.com 已验证，故接入实际目标。
+   所有候选共用粘性轮换；币安官方 API 固定在末位。 */
+const REST_BASES = [
+  "https://www.icnguxncf.com",
+  "wss://www.noqwzzzfm.com/c",
+  "wss://www.usnbweb.cc/c",
+  "wss://www.usnbweb.co/c",
+  "wss://www.usnbweb.com/c",
+  "https://fapi.binance.com"
+];
 let restBaseIdx = 0;
-let restThrottleUntil = 0;   // 镜像限流封禁锁: 遇 418/429/too-many-requests 锁 60s, 锁内直接跳过不发请求(避免疯狂重试维持封禁)
-/* ★第十一轮P3 注: 锁是全局的、不按域——任一域吃到 418, 官方域也被连带锁 60s。这是“两镜像+官方
-   同一后端集团、限流按整体记”假设下的保守防封设计(宁可多等60s 不再打请求维持封禁), 有意为之不改 */
-async function fapi(path){   // fapi 路径请求(带查询串); 候选池轮询(从上次成功域开始, 每个8s超时, 首个成功即粘性); 全部失败/限流返回 null
-  if (Date.now() < restThrottleUntil) return null;   // 限流锁内: 零请求, 等解封
+let restThrottleUntil = 0;   // 全局限流锁: 遇 418/429/too-many-requests 锁 60s，避免继续请求维持封禁
+/* 任一源触发限流后暂停全部源 60s：这些入口最终都指向币安后端，保守防封，有意为之。 */
+function tunnelFapi(base, path){
+  return new Promise((resolve, reject)=>{
+    const rid = globalThis.crypto && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    const ws = new WebSocket(base + "?cid=" + encodeURIComponent(rid) + "&bch=3&stream=1");
+    ws.binaryType = "arraybuffer";
+    let settled = false;
+    const finish = (fn, value)=>{
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+      try { ws.close(); } catch(_){}
+      fn(value);
+    };
+    const fail = e=>finish(reject, e instanceof Error ? e : new Error(String(e)));
+    const timer = setTimeout(()=>fail(new Error("tunnel timeout")), 8000);
+    const accept = async (status, bytes, compressed)=>{
+      if (status === 418 || status === 429){
+        restThrottleUntil = Date.now() + 60000;
+        finish(resolve, {__ban:true});
+        return;
+      }
+      if (status < 200 || status >= 300) throw new Error("tunnel HTTP " + status);
+      if (compressed){
+        if (!globalThis.DecompressionStream) throw new Error("DecompressionStream unavailable");
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+      const j = JSON.parse(new TextDecoder().decode(bytes));
+      if (j && (j.code === -1003 || /too many requests|banned/i.test(String(j.msg || "")))){
+        restThrottleUntil = Date.now() + 60000;
+        finish(resolve, {__ban:true});
+        return;
+      }
+      finish(resolve, j);
+    };
+    ws.onopen = ()=>{
+      const reqPath = path + (path.includes("?") ? "&" : "?") + "_t=" + Date.now();
+      const head = new TextEncoder().encode(JSON.stringify({
+        id: rid,
+        method: "GET",
+        path: reqPath,
+        host: "www",
+        headers: {
+          accept: "application/json",
+          "accept-language": "zh-CN,zh;q=0.9,en;q=0.8",
+          referer: "https://" + new URL(base).hostname + reqPath,
+          "sec-fetch-mode": "cors",
+          "sec-fetch-site": "same-origin"
+        },
+        followRedirects: true
+      }));
+      const frame = new Uint8Array(4 + head.length);
+      new DataView(frame.buffer).setUint32(0, head.length);
+      frame.set(head, 4);
+      ws.send(frame);
+    };
+    ws.onerror = ()=>fail(new Error("tunnel connect failed"));
+    ws.onclose = ()=>fail(new Error("tunnel closed"));
+    ws.onmessage = async ev=>{
+      if (settled) return;
+      try{
+        let h, bytes;
+        if (typeof ev.data === "string"){
+          const m = JSON.parse(ev.data);
+          if (m.id !== rid) return;   // sw_version / cdn-domains 等控制消息
+          const bin = atob(m.body || "");
+          bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          h = m;
+        } else {
+          const buf = ev.data instanceof ArrayBuffer ? ev.data : await ev.data.arrayBuffer();
+          if (buf.byteLength < 4) return;
+          const headLen = new DataView(buf).getUint32(0);
+          if (!headLen || 4 + headLen > buf.byteLength) return;
+          h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, headLen)));
+          if (h.type || h.id !== rid) return;
+          if (h.frame) throw new Error("unexpected tunnel frame: " + h.frame);
+          bytes = new Uint8Array(buf, 4 + headLen);
+        }
+        await accept(h.status, bytes, !!h.compressed);
+      }catch(e){ fail(e); }
+    };
+  });
+}
+async function fapi(path){   // fapi 路径请求；HTTP 直连或 WebSocket 隧道统一轮换，首个成功源保持粘性
+  if (Date.now() < restThrottleUntil) return null;
   const tryOnce = async (base)=>{
+    if (base.startsWith("wss://")) return tunnelFapi(base, path);
     const ctl = new AbortController();
     const tm = setTimeout(()=>ctl.abort(), 8000);
     try{
@@ -292,8 +387,8 @@ async function fapi(path){   // fapi 路径请求(带查询串); 候选池轮询
     const i = (restBaseIdx + k) % n;
     try{
       const j = await tryOnce(REST_BASES[i]);
-      if (j && j.__ban) return null;                 // 限流: 已设 60s 锁, 本轮失败
-      if (j !== null && j !== undefined){ restBaseIdx = i; return j; }   // 成功即粘性记忆
+      if (j && j.__ban) return null;
+      if (j !== null && j !== undefined){ restBaseIdx = i; return j; }
     }catch(_){}
   }
   return null;
