@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<script>
+(() => {
+  let saved = null;
+  try { saved = localStorage.getItem('stockCatalogTheme'); } catch {}
+  const theme = saved === 'light' || saved === 'dark'
+    ? saved
+    : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = theme;
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2317191c' d='M16 2 21 7 16 12 11 7ZM7 11 12 16 7 21 2 16ZM25 11 30 16 25 21 20 16ZM16 20 21 25 16 30 11 25Z'/%3E%3C/svg%3E">
+<title>股票合约目录 · 板块、行情与个股新闻</title>
+<style>
+:root {
+  color-scheme:light;
+  --ground:#f4f5f7; --surface:#ffffff; --raised:#f8f9fa; --active:#e9ecef;
+  --border:#e2e5e8; --rule:#edf0f2; --control:#cbd1d7;
+  --text:#17191c; --muted:#5c646d; --faint:#69717a; --primary:#202326;
+  --primary-ink:#ffffff; --primary-hover:#000000; --hover-border:#9aa2aa;
+  --positive:#16754a; --negative:#bd333d; --notice-bg:#fff8e6; --notice-ink:#795500;
+  --skeleton:#e7eaed; --backdrop:rgba(15,18,20,.56); --shadow:rgba(0,0,0,.2);
+  --radius-card:8px; --radius-control:6px; --gap:16px;
+}
+[data-theme="dark"] {
+  color-scheme:dark;
+  --ground:#090b0d; --surface:#101316; --raised:#161a1e; --active:#22272d;
+  --border:#2b3138; --rule:#20262c; --control:#4a545f;
+  --text:#f2f4f6; --muted:#a5aeb7; --faint:#98a2ac; --primary:#e9edf1;
+  --primary-ink:#111418; --primary-hover:#ffffff; --hover-border:#626e79;
+  --positive:#55c992; --negative:#ff7f89; --notice-bg:#2a230f; --notice-ink:#f3cf72;
+  --skeleton:#252c33; --backdrop:rgba(0,0,0,.72); --shadow:rgba(0,0,0,.5);
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+[hidden] { display:none !important; }
+html { min-width:320px; background:var(--ground); }
+body { color:var(--text); background:var(--ground); font-family:"Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif; font-size:14px; line-height:1.5; }
+button,input,select { font:inherit; }
+button { color:inherit; }
+button,a,input,select { -webkit-tap-highlight-color:transparent; }
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--text); outline-offset:3px; }
+a { color:inherit; }
+.num,.price,.change,.stat-value,.quote-price,.quote-change { font-variant-numeric:tabular-nums; }
+.shell { min-height:100vh; }
+.rail { position:fixed; inset:0 auto 0 0; z-index:30; width:60px; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; align-items:center; padding:16px 0; }
+.brand-mark { width:32px; height:32px; display:grid; place-items:center; color:var(--text); margin-bottom:28px; }
+.brand-mark svg { width:28px; height:28px; }
+.rail-nav { display:flex; flex-direction:column; gap:12px; width:100%; }
+.rail-button { min-height:48px; width:100%; border:0; background:transparent; color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; position:relative; }
+.rail-button svg { width:19px; height:19px; }
+.rail-button:hover { color:var(--text); background:var(--raised); }
+.rail-button.active { color:var(--text); background:var(--active); }
+.rail-label { display:none; }
+.workspace { margin-left:60px; min-width:0; }
+.topbar { height:64px; position:sticky; top:0; z-index:20; background:var(--surface); border-bottom:1px solid var(--border); }
+.topbar-inner { height:100%; display:flex; align-items:center; gap:24px; padding:0 32px; }
+.wordmark { font-weight:650; white-space:nowrap; font-size:15px; }
+.wordmark span { color:var(--muted); font-weight:400; }
+.search-wrap { flex:1; display:flex; justify-content:center; }
+.search-box { width:min(520px,100%); height:38px; display:flex; align-items:center; gap:10px; border:1px solid var(--control); border-radius:var(--radius-control); background:var(--surface); padding:0 12px; }
+.search-box:focus-within { border-color:var(--text); }
+.search-box svg { width:16px; height:16px; color:var(--muted); flex:none; }
+.search-box input { width:100%; border:0; outline:0; color:var(--text); background:transparent; min-width:0; }
+.search-box input::placeholder { color:var(--faint); opacity:1; }
+.search-box kbd { color:var(--muted); background:var(--raised); border:1px solid var(--border); border-radius:4px; padding:0 5px; font-family:inherit; font-size:11px; white-space:nowrap; }
+.refresh-button { height:36px; border:1px solid var(--control); border-radius:var(--radius-control); background:var(--surface); padding:0 13px; cursor:pointer; display:flex; align-items:center; gap:8px; white-space:nowrap; }
+.refresh-button:hover { background:var(--raised); }
+.refresh-button:disabled { color:var(--muted); cursor:wait; }
+.refresh-button svg { width:15px; height:15px; }
+.theme-button { height:36px; border:1px solid var(--control); border-radius:var(--radius-control); background:var(--surface); padding:0 11px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; flex:none; }
+.theme-button:hover { background:var(--raised); }
+.theme-button svg { width:16px; height:16px; }
+.theme-button .theme-moon { display:none; }
+[data-theme="dark"] .theme-button .theme-sun { display:none; }
+[data-theme="dark"] .theme-button .theme-moon { display:block; }
+.main { max-width:1500px; margin:0 auto; padding:28px 32px 56px; }
+.page-head { display:flex; align-items:flex-start; justify-content:space-between; gap:24px; }
+h1 { font-size:26px; line-height:1.25; letter-spacing:-.02em; font-weight:700; }
+.page-subtitle { color:var(--muted); margin-top:8px; max-width:760px; font-size:14px; }
+.freshness { text-align:right; color:var(--muted); font-size:12px; white-space:nowrap; padding-top:4px; }
+.freshness strong { display:block; color:var(--text); font-size:13px; font-weight:500; margin-bottom:3px; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-card); margin-top:24px; }
+.stat { padding:16px 20px; }
+.stat + .stat { border-left:1px solid var(--rule); }
+.stat-label { color:var(--muted); font-size:12px; }
+.stat-value { display:block; font-size:25px; line-height:1.2; font-weight:650; margin-top:4px; }
+.stat-value.positive { color:var(--positive); }
+.stat-value.negative { color:var(--negative); }
+.market-filter { display:flex; gap:8px; overflow-x:auto; padding:24px 0 16px; scrollbar-width:thin; }
+.market-button { flex:none; height:34px; padding:0 12px; border:1px solid var(--border); border-radius:var(--radius-control); background:var(--surface); color:var(--muted); cursor:pointer; }
+.market-button:hover { border-color:var(--control); color:var(--text); }
+.market-button.active { background:var(--active); border-color:var(--active); color:var(--text); font-weight:600; }
+.market-button span { margin-left:5px; font-variant-numeric:tabular-nums; }
+.list-toolbar { min-height:40px; display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+.result-summary { color:var(--muted); font-size:13px; }
+.rank-controls { display:flex; align-items:center; gap:8px; }
+.sort-button { height:34px; border:1px solid var(--border); background:var(--surface); border-radius:var(--radius-control); padding:0 12px; color:var(--muted); cursor:pointer; }
+.sort-button.active { color:var(--text); background:var(--active); border-color:var(--active); }
+.market-group { margin-top:28px; }
+.market-group:first-child { margin-top:4px; }
+.market-heading { display:flex; align-items:baseline; gap:10px; margin-bottom:16px; }
+h2 { font-size:19px; line-height:1.35; font-weight:650; }
+.heading-count { color:var(--muted); font-size:12px; font-weight:400; font-variant-numeric:tabular-nums; }
+.sector-group + .sector-group { margin-top:24px; }
+.sector-heading { display:flex; align-items:baseline; gap:8px; margin-bottom:10px; }
+h3 { font-size:14px; font-weight:600; }
+.stock-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(184px,1fr)); gap:12px; }
+.stock-card { min-width:0; min-height:120px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-card); padding:14px; text-align:left; cursor:pointer; display:flex; flex-direction:column; transition:border-color .15s ease,transform .15s ease; }
+.stock-card:hover { border-color:var(--hover-border); transform:translateY(-1px); }
+.stock-card:active { transform:translateY(0); }
+.card-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.ticker { font-size:15px; line-height:1.3; font-weight:700; letter-spacing:.01em; overflow-wrap:anywhere; }
+.card-arrow { color:var(--muted); font-size:16px; line-height:1; }
+.stock-name { color:var(--muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; }
+.card-bottom { display:flex; align-items:flex-end; justify-content:space-between; gap:8px; margin-top:auto; padding-top:14px; }
+.price { font-size:16px; line-height:1.2; font-weight:650; white-space:nowrap; }
+.change { font-size:13px; line-height:1.2; font-weight:600; white-space:nowrap; }
+.up { color:var(--positive); }
+.down { color:var(--negative); }
+.neutral { color:var(--muted); }
+.empty-state { border:1px dashed var(--control); border-radius:var(--radius-card); background:var(--surface); padding:32px 20px; text-align:center; color:var(--muted); }
+.empty-state strong { display:block; color:var(--text); font-size:16px; margin-bottom:6px; }
+.page-footer { margin-top:40px; padding-top:20px; border-top:1px solid var(--border); color:var(--muted); font-size:12px; line-height:1.8; }
+.dialog-backdrop { position:fixed; inset:0; z-index:100; background:var(--backdrop); display:flex; align-items:center; justify-content:center; padding:24px; }
+.dialog { width:min(780px,100%); max-height:90vh; overflow-y:auto; background:var(--surface); border-radius:12px; box-shadow:0 24px 70px var(--shadow); position:relative; }
+.dialog-close { position:absolute; top:18px; right:18px; z-index:2; width:34px; height:34px; border:1px solid var(--border); border-radius:var(--radius-control); background:var(--surface); color:var(--muted); cursor:pointer; font-size:22px; line-height:1; }
+.dialog-close:hover { color:var(--text); background:var(--raised); }
+.dialog-head { padding:26px 70px 24px 28px; border-bottom:1px solid var(--rule); }
+.dialog-title { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.dialog-title h2 { font-size:25px; }
+.dialog-company { font-size:17px; font-weight:500; }
+.dialog-meta { color:var(--muted); font-size:13px; margin-top:5px; }
+.quote-row { display:flex; align-items:baseline; gap:12px; margin-top:18px; }
+.quote-price { font-size:28px; line-height:1.2; font-weight:700; }
+.quote-change { font-size:14px; font-weight:600; }
+.dialog-description { color:var(--muted); line-height:1.75; margin-top:14px; max-width:650px; }
+.news-section { padding:24px 28px 28px; }
+.news-heading-row { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.news-heading-row h3 { font-size:17px; }
+.news-source { color:var(--muted); font-size:12px; white-space:nowrap; padding-top:2px; }
+.news-rule { color:var(--muted); font-size:12px; line-height:1.7; margin-top:6px; }
+.news-list { margin-top:16px; border-top:1px solid var(--rule); }
+.news-item { display:flex; align-items:flex-start; gap:16px; padding:16px 4px; border-bottom:1px solid var(--rule); text-decoration:none; }
+.news-item:hover { background:var(--raised); }
+.news-item-main { min-width:0; flex:1; }
+.news-title { font-size:14px; line-height:1.65; font-weight:550; }
+.news-item:hover .news-title { text-decoration:underline; text-underline-offset:3px; }
+.news-meta { display:flex; flex-wrap:wrap; gap:6px 12px; color:var(--muted); font-size:12px; margin-top:6px; }
+.news-match { color:var(--text); }
+.news-arrow { color:var(--muted); padding-top:3px; }
+.news-empty { margin-top:16px; padding:22px; background:var(--raised); border-radius:var(--radius-card); color:var(--muted); line-height:1.75; }
+.news-empty strong { display:block; color:var(--text); margin-bottom:4px; }
+.news-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+.action-button { min-height:36px; display:inline-flex; align-items:center; justify-content:center; padding:0 13px; border:1px solid var(--control); border-radius:var(--radius-control); background:var(--surface); color:var(--text); text-decoration:none; cursor:pointer; }
+.action-button:hover { background:var(--active); }
+.action-button.primary { background:var(--primary); border-color:var(--primary); color:var(--primary-ink); }
+.action-button.primary:hover { background:var(--primary-hover); }
+.news-skeleton { margin-top:16px; }
+.skeleton-row { padding:16px 4px; border-bottom:1px solid var(--rule); }
+.skeleton-line { height:13px; border-radius:4px; background:var(--skeleton); }
+.skeleton-line.short { width:34%; height:11px; margin-top:10px; }
+.skeleton-row:first-child .skeleton-line:first-child { width:88%; }
+.skeleton-row:nth-child(2) .skeleton-line:first-child { width:72%; }
+.skeleton-row:nth-child(3) .skeleton-line:first-child { width:80%; }
+.dialog-note { margin-top:18px; color:var(--muted); font-size:12px; line-height:1.7; }
+@media (max-width:900px) {
+  .topbar-inner { padding:0 20px; gap:16px; }
+  .main { padding:24px 20px 48px; }
+  .wordmark span { display:none; }
+  .stock-grid { grid-template-columns:repeat(auto-fill,minmax(168px,1fr)); }
+  .freshness { display:none; }
+}
+@media (max-width:640px) {
+  body { font-size:14px; }
+  .rail { inset:auto 0 0 0; width:100%; height:64px; border-right:0; border-top:1px solid var(--border); padding:0; }
+  .brand-mark { display:none; }
+  .rail-nav { height:100%; flex-direction:row; gap:0; }
+  .rail-button { height:100%; min-height:64px; flex:1; flex-direction:column; gap:3px; font-size:11px; }
+  .rail-button svg { width:18px; height:18px; }
+  .rail-label { display:block; }
+  .workspace { margin-left:0; padding-bottom:64px; }
+  .topbar { height:60px; }
+  .topbar-inner { padding:0 16px; gap:10px; }
+  .wordmark,.search-box kbd,.refresh-label,.theme-label { display:none; }
+  .search-wrap { justify-content:stretch; }
+  .search-box { height:42px; width:100%; }
+  .refresh-button,.theme-button { width:42px; height:42px; padding:0; justify-content:center; flex:none; }
+  .main { padding:20px 16px 36px; }
+  h1 { font-size:22px; }
+  .page-subtitle { font-size:13px; line-height:1.7; }
+  .stats { grid-template-columns:repeat(2,1fr); margin-top:20px; }
+  .stat { padding:14px 16px; }
+  .stat + .stat { border-left:0; }
+  .stat:nth-child(even) { border-left:1px solid var(--rule); }
+  .stat:nth-child(n+3) { border-top:1px solid var(--rule); }
+  .stat-value { font-size:23px; }
+  .market-filter { padding:20px 0 14px; margin-right:-16px; padding-right:16px; }
+  .market-button { height:44px; }
+  .list-toolbar { align-items:flex-start; flex-direction:column; gap:10px; }
+  .rank-controls { width:100%; }
+  .sort-button { height:40px; flex:1; }
+  .market-group { margin-top:24px; }
+  h2 { font-size:18px; }
+  .stock-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .stock-card { min-height:116px; padding:12px; }
+  .ticker { font-size:14px; }
+  .stock-name { font-size:13px; }
+  .price { font-size:15px; }
+  .change { font-size:13px; }
+  .card-bottom { gap:5px; }
+  .dialog-backdrop { padding:0; align-items:flex-end; }
+  .dialog { width:100%; max-height:94vh; border-radius:12px 12px 0 0; }
+  .dialog-head { padding:24px 60px 20px 20px; }
+  .dialog-title h2 { font-size:23px; }
+  .news-section { padding:20px; }
+  .news-heading-row { display:block; }
+  .news-source { display:block; margin-top:3px; }
+  .news-item { padding:15px 0; gap:10px; }
+  .news-title { font-size:14px; }
+  .dialog-close { top:16px; right:16px; width:36px; height:36px; }
+  .action-button { min-height:44px; }
+  .page-footer { margin-bottom:8px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" aria-label="主导航">
+    <div class="brand-mark" aria-label="币安股票合约">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 2 21 7 16 12 11 7ZM7 11 12 16 7 21 2 16ZM25 11 30 16 25 21 20 16ZM16 20 21 25 16 30 11 25Z"/></svg>
+    </div>
+    <nav class="rail-nav">
+      <button class="rail-button active" type="button" data-view="catalog" aria-label="合约目录" aria-pressed="true" title="合约目录">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="rail-label">目录</span>
+      </button>
+      <button class="rail-button" type="button" data-view="rank" aria-label="涨跌排行" aria-pressed="false" title="涨跌排行">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19V3"/></svg>
+        <span class="rail-label">排行</span>
+      </button>
+    </nav>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="wordmark">币安 <span>/ 股票合约</span></div>
+        <div class="search-wrap">
+          <label class="search-box" for="searchInput">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+            <input id="searchInput" type="search" autocomplete="off" placeholder="搜索代码、公司、业务或板块" aria-label="搜索股票合约">
+            <kbd>Ctrl K</kbd>
+          </label>
+        </div>
+        <button class="theme-button" id="themeToggle" type="button" aria-label="切换到黑夜模式" aria-pressed="false" title="当前：白天模式，点击切换到黑夜">
+          <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
+          <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg>
+          <span class="theme-label" id="themeLabel">白天</span>
+        </button>
+        <button class="refresh-button" id="refreshButton" type="button" aria-label="刷新行情">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6v5h-5M4 18v-5h5"/><path d="M18.5 9A7 7 0 0 0 6 6.5L4 11M5.5 15A7 7 0 0 0 18 17.5l2-4.5"/></svg>
+          <span class="refresh-label">刷新行情</span>
+        </button>
+      </div>
+    </header>
+    <main class="main" id="mainContent">
+      <div class="page-head">
+        <div>
+          <h1 id="pageTitle">股票合约目录</h1>
+          <p class="page-subtitle">查找非加密标的、比较 24h 涨跌，点击卡片只查看当前股票的精准新闻。股票代币为永续合约衍生品，并非直接持股。</p>
+        </div>
+        <div class="freshness"><strong id="liveState">行情快照</strong><span>快照时间 2026-12-10 02:53</span></div>
+      </div>
+      <div class="stats" aria-label="当前筛选概览">
+        <div class="stat"><span class="stat-label">当前标的</span><strong class="stat-value" id="statTotal">0</strong></div>
+        <div class="stat"><span class="stat-label">24h 上涨</span><strong class="stat-value positive" id="statUp">0</strong></div>
+        <div class="stat"><span class="stat-label">24h 下跌</span><strong class="stat-value negative" id="statDown">0</strong></div>
+        <div class="stat"><span class="stat-label">覆盖板块</span><strong class="stat-value" id="statSectors">0</strong></div>
+      </div>
+      <nav class="market-filter" id="marketFilter" aria-label="按市场筛选"></nav>
+      <div class="list-toolbar">
+        <p class="result-summary" id="resultSummary" aria-live="polite"></p>
+        <div class="rank-controls" id="rankControls" hidden>
+          <button class="sort-button active" id="rankUp" type="button" aria-pressed="true">涨幅优先</button>
+          <button class="sort-button" id="rankDown" type="button" aria-pressed="false">跌幅优先</button>
+        </div>
+      </div>
+      <div id="catalogView"></div>
+      <div id="rankView" hidden><div class="stock-grid" id="rankGrid"></div></div>
+      <div class="empty-state" id="emptyState" hidden><strong>没有匹配的标的</strong><span>试试股票代码、公司名称，或清空搜索条件。</span></div>
+      <footer class="page-footer">行情来自币安，按 Binance.html 的连接源顺序自动轮换；全部源不可用时沿用页面快照。新闻来自东方财富个股资讯，采用严格标题匹配，不再混入行业或泛财经报道；未找到时会明确显示空状态。<br>分类依据币安 underlyingType；七巨头为 Mag7。页面信息仅供查询，不构成投资建议。</footer>
+    </main>
+  </div>
+</div>
+<div class="dialog-backdrop" id="dialogBackdrop" hidden>
+  <section class="dialog" id="stockDialog" role="dialog" aria-modal="true" aria-labelledby="dialogTicker" tabindex="-1">
+    <button class="dialog-close" id="dialogClose" type="button" aria-label="关闭个股新闻">×</button>
+    <div class="dialog-head">
+      <div class="dialog-title"><h2 id="dialogTicker"></h2><span class="dialog-company" id="dialogCompany"></span></div>
+      <p class="dialog-meta" id="dialogMeta"></p>
+      <div class="quote-row"><strong class="quote-price" id="dialogPrice"></strong><span class="quote-change" id="dialogChange"></span></div>
+      <p class="dialog-description" id="dialogDescription"></p>
+    </div>
+    <div class="news-section">
+      <div class="news-heading-row"><h3 id="newsHeading"></h3><span class="news-source">东方财富 · 个股资讯</span></div>
+      <p class="news-rule" id="newsRule"></p>
+      <div id="newsContent" aria-live="polite"></div>
+      <div class="news-actions" id="newsActions"></div>
+      <p class="dialog-note">筛选口径：仅保留标题明确提及当前公司、股票代码或指定品牌词的候选报道。正文未直接命中标题的关联资讯不会显示。</p>
+    </div>
+  </section>
+</div>
+<script>
+const ITEMS = [{"t":"AAPL","n":"苹果","d":"全球消费电子龙头，iPhone/Mac 与服务生态","s":"七巨头 Mag7","m":"美股","sid":"105.AAPL","p":351.42,"c":-0.321,"v":52212071.3236},{"t":"AMZN","n":"亚马逊","d":"电商与 AWS 云计算双龙头","s":"七巨头 Mag7","m":"美股","sid":"105.AMZN","p":257.92,"c":-0.861,"v":17390508.4053},{"t":"GOOGL","n":"谷歌 Alphabet","d":"搜索与数字广告龙头，Android/YouTube/云","s":"七巨头 Mag7","m":"美股","sid":"105.GOOGL","p":282.52,"c":-1.509,"v":155206092.2072},{"t":"META","n":"Meta","d":"Facebook/Instagram 社交帝国，AI 算力大买家","s":"七巨头 Mag7","m":"美股","sid":"105.META","p":648.86,"c":-2.607,"v":58076290.3685},{"t":"MSFT","n":"微软","d":"软件巨头，Azure 云 + Office + AI Copilot","s":"七巨头 Mag7","m":"美股","sid":"105.MSFT","p":459.31,"c":-3.05,"v":34977192.8432},{"t":"NVDA","n":"英伟达","d":"AI 芯片霸主，GPU/CUDA 生态，算力核心","s":"七巨头 Mag7","m":"美股","sid":"105.NVDA","p":132.43,"c":0.868,"v":1609761382.3934},{"t":"TSLA","n":"特斯拉","d":"纯电汽车龙头，FSD 自动驾驶 + Optimus 机器人","s":"七巨头 Mag7","m":"美股","sid":"105.TSLA","p":355.43,"c":-1.198,"v":108690843.3227},{"t":"AAOI","n":"源通光电","d":"光模块/光电组件，数据中心供货商","s":"半导体","m":"美股","sid":"105.AAOI","p":36.39,"c":4.15,"v":15366604.3091},{"t":"ALAB","n":"Astera Labs","d":"数据中心互连芯片，PCIe/Retimer","s":"半导体","m":"美股","sid":"105.ALAB","p":186.44,"c":1.525,"v":3909659.5033},{"t":"AMAT","n":"应用材料","d":"半导体设备龙头","s":"半导体","m":"美股","sid":"105.AMAT","p":318.46,"c":0.893,"v":3728565.286},{"t":"AMD","n":"超威半导体","d":"CPU/GPU 双线，MI 系列 AI 芯片对标英伟达","s":"半导体","m":"美股","sid":"105.AMD","p":433.63,"c":3.073,"v":112638837.1331},{"t":"ARM","n":"ARM 控股","d":"芯片 IP 授权商，移动端架构霸主","s":"半导体","m":"美股","sid":"105.ARM","p":158.37,"c":3.605,"v":15110928.7812},{"t":"ASE","n":"日月光","d":"台股封测龙头，半导体封装测试","s":"半导体","m":"美股","sid":"178.3711","p":16.15,"c":0.248,"v":68605.5616},{"t":"ASML","n":"阿斯麦","d":"EUV 光刻机全球垄断者","s":"半导体","m":"美股","sid":"105.ASML","p":1306.08,"c":-2.355,"v":7970527.2361},{"t":"AVGO","n":"博通","d":"网络芯片 + 定制 AI ASIC，AI 基建第二极","s":"半导体","m":"美股","sid":"105.AVGO","p":314.04,"c":1.908,"v":47736599.9045},{"t":"AXTI","n":"AXT","d":"化合物半导体衬底（砷化镓/磷化铟）","s":"半导体","m":"美股","sid":"105.AXTI","p":34.17,"c":0.916,"v":19730003.6919},{"t":"COHR","n":"高意集团","d":"光通信器件+激光龙头","s":"半导体","m":"美股","sid":"106.COHR","p":239.68,"c":3.159,"v":22216646.3918},{"t":"CRDO","n":"Credo","d":"高速连接芯片 AEC，AI 数据中心受益","s":"半导体","m":"美股","sid":"105.CRDO","p":93.29,"c":2.652,"v":3276516.0406},{"t":"DELL","n":"戴尔","d":"PC + AI 服务器，大客户订单驱动","s":"半导体","m":"美股","sid":"106.DELL","p":352.07,"c":2.978,"v":13267355.4533},{"t":"DRAM","n":"存储ETF(待核)","d":"存储芯片主题 ETF，规格待核实","s":"半导体","m":"美股","sid":"107.DRAM","p":41.51,"c":4.087,"v":94477778.1944},{"t":"FLEX","n":"伟创力","d":"电子代工 EMS 巨头","s":"半导体","m":"美股","sid":"105.FLEX","p":71.12,"c":2.523,"v":344724.2817},{"t":"FOXCONN","n":"富士康(鸿海)","d":"苹果最大代工厂，AI 服务器组装主力","s":"半导体","m":"美股","sid":"105.HHPD","p":6.575,"c":-0.152,"v":70297.56885},{"t":"GLW","n":"康宁","d":"特种玻璃/光纤材料大厂","s":"半导体","m":"美股","sid":"106.GLW","p":107.29,"c":1.246,"v":3697141.7164},{"t":"HPE","n":"慧与","d":"企业服务器/网络设备","s":"半导体","m":"美股","sid":"106.HPE","p":47.42,"c":0.317,"v":1980424.3867},{"t":"INTC","n":"英特尔","d":"CPU 老牌巨头，代工转型中","s":"半导体","m":"美股","sid":"105.INTC","p":56.43,"c":2.563,"v":124629457.6139},{"t":"KLAC","n":"泛林集团","d":"刻蚀设备巨头","s":"半导体","m":"美股","sid":"105.KLAC","p":140.59,"c":0.89,"v":1356349.7587},{"t":"LITE","n":"Lumentum","d":"光模块/激光器，数通+电信两线","s":"半导体","m":"美股","sid":"105.LITE","p":572.02,"c":2.24,"v":29135221.1326},{"t":"LRCX","n":"拉姆研究","d":"刻蚀/沉积设备巨头","s":"半导体","m":"美股","sid":"105.LRCX","p":188.99,"c":0.196,"v":2364397.6562},{"t":"MEDIATEK","n":"联发科","d":"台股手机 SoC 大厂，天玑芯片","s":"半导体","m":"美股","sid":"178.2454","p":112.42,"c":-1.877,"v":39357.3524},{"t":"MRVL","n":"迈威尔","d":"数据互连/AI 定制芯片，光模块产业链受益","s":"半导体","m":"美股","sid":"105.MRVL","p":151.36,"c":2.847,"v":54396076.8273},{"t":"MU","n":"美光","d":"DRAM/NAND 存储，HBM 高带宽内存受益","s":"半导体","m":"美股","sid":"105.MU","p":734.86,"c":9.336,"v":809941296.3832},{"t":"PENG","n":"Penguin Solutions","d":"高性能计算/存储方案商","s":"半导体","m":"美股","sid":"105.PENG","p":40.1,"c":-0.025,"v":828390.2881},{"t":"QCOM","n":"高通","d":"手机 SoC 龙头，骁龙芯片，车载扩张","s":"半导体","m":"美股","sid":"105.QCOM","p":159.26,"c":1.608,"v":7219223.9187},{"t":"SMCI","n":"超微电脑","d":"AI 服务器整机核心供应商","s":"半导体","m":"美股","sid":"105.SMCI","p":23.58,"c":7.231,"v":4486345.9997},{"t":"SNDK","n":"闪迪","d":"NAND 闪存品牌，自西数拆分上市","s":"半导体","m":"美股","sid":"105.SNDK","p":92.5,"c":3.271,"v":1458190779.7186},{"t":"SNPS","n":"新思科技","d":"EDA 芯片设计软件双雄之一","s":"半导体","m":"美股","sid":"105.SNPS","p":447.28,"c":9.338,"v":2940879.3804},{"t":"STM","n":"意法半导体","d":"欧洲 IDM 大厂，车规芯片/MCU","s":"半导体","m":"美股","sid":"106.STM","p":41.04,"c":0.935,"v":367179.8962},{"t":"TER","n":"泰瑞达","d":"半导体测试设备","s":"半导体","m":"美股","sid":"105.TER","p":222.83,"c":0.369,"v":934303.0187},{"t":"TSM","n":"台积电","d":"全球晶圆代工霸主，AI 芯片顶级产能","s":"半导体","m":"美股","sid":"106.TSM","p":338.37,"c":-0.544,"v":44121079.9025},{"t":"TXN","n":"德州仪器","d":"模拟芯片龙头，工业+车载基本盘","s":"半导体","m":"美股","sid":"105.TXN","p":282.17,"c":1.646,"v":591447.7569},{"t":"WDC","n":"西部数据","d":"机械硬盘 + SSD","s":"半导体","m":"美股","sid":"105.WDC","p":307.37,"c":3.589,"v":17722007.9797},{"t":"SMH","n":"半导体ETF","d":"VanEck 半导体 ETF","s":"半导体ETF与杠杆","m":"美股","sid":"105.SMH","p":431.36,"c":1.659,"v":1128823.0471},{"t":"SOXL","n":"半导体3倍多","d":"半导体 3 倍做多杠杆 ETF","s":"半导体ETF与杠杆","m":"美股","sid":"107.SOXL","p":34.91,"c":6.336,"v":3318718012.1892},{"t":"SOXS","n":"半导体3倍空","d":"半导体 3 倍做空杠杆 ETF","s":"半导体ETF与杠杆","m":"美股","sid":"107.SOXS","p":49.87,"c":-6.505,"v":1157118891.5399},{"t":"SOXX","n":"半导体ETF","d":"iShares 半导体 ETF","s":"半导体ETF与杠杆","m":"美股","sid":"105.SOXX","p":134.22,"c":2.146,"v":5977655.3224},{"t":"ANET","n":"Arista 网络","d":"高性能交换机，AI 数据中心网络核心","s":"AI·大模型与应用","m":"美股","sid":"106.ANET","p":194.93,"c":0.459,"v":528749.5563},{"t":"ANT","n":"Anthropic","d":"Claude 大模型开发商，2026年11月纳斯达克 IPO","s":"AI·大模型与应用","m":"美股","sid":"105.ANT","p":118.55,"c":3.051,"v":598900516.5063},{"t":"APP","n":"AppLovin","d":"广告技术 + AI 营销引擎","s":"AI·大模型与应用","m":"美股","sid":"105.APP","p":437.57,"c":6.31,"v":10195335.3855},{"t":"CRWV","n":"CoreWeave","d":"AI 云算力租赁，GPU 云龙头","s":"AI·大模型与应用","m":"美股","sid":"105.CRWV","p":47.1,"c":3.813,"v":45051065.7112},{"t":"IONQ","n":"IonQ","d":"离子阱量子计算公司","s":"AI·大模型与应用","m":"美股","sid":"106.IONQ","p":31.42,"c":0.415,"v":3663415.4725},{"t":"NBIS","n":"Nebius","d":"AI 云算力/GPU 云服务（前 Yandex N.V.）","s":"AI·大模型与应用","m":"美股","sid":"105.NBIS","p":97.64,"c":4.775,"v":93798427.6417},{"t":"PATH","n":"UiPath","d":"RPA 机器人流程自动化","s":"AI·大模型与应用","m":"美股","sid":"106.PATH","p":9.98,"c":-4.223,"v":675673.034},{"t":"PLTR","n":"Palantir","d":"大数据分析 + AI 政企订单龙头","s":"AI·大模型与应用","m":"美股","sid":"105.PLTR","p":188.08,"c":2.412,"v":27116342.0851},{"t":"RDDT","n":"Reddit","d":"社交论坛，AI 训练数据授权赛道","s":"AI·大模型与应用","m":"美股","sid":"106.RDDT","p":97.8,"c":2.483,"v":1397063.1239},{"t":"TEM","n":"Tempus AI","d":"AI 精准医疗/基因诊断","s":"AI·大模型与应用","m":"美股","sid":"105.TEM","p":62.65,"c":1.261,"v":803229.0134},{"t":"AGPU","n":"清洁能源(待核)","d":"氢能/燃料电池概念，名称待核实","s":"AI·算力与电力","m":"美股","sid":"105.AGPU","p":4.961,"c":-6.643,"v":977376.3811},{"t":"BE","n":"Bloom 能源","d":"固体氧化物燃料电池，数据中心供电","s":"AI·算力与电力","m":"美股","sid":"106.BE","p":194.45,"c":3.685,"v":30407942.4274},{"t":"BWET","n":"核能环保(待核)","d":"待核实新票","s":"AI·算力与电力","m":"美股","sid":"107.BWET","p":788.45,"c":-3.18,"v":360195.9535},{"t":"CEG","n":"Constellation 能源","d":"核电龙头","s":"AI·算力与电力","m":"美股","sid":"105.CEG","p":241.51,"c":0.835,"v":201254.7931},{"t":"CIEN","n":"Ciena","d":"光网络设备商","s":"AI·算力与电力","m":"美股","sid":"106.CIEN","p":266.39,"c":0.101,"v":1395705.7884},{"t":"ETN","n":"伊顿","d":"电力管理巨头","s":"AI·算力与电力","m":"美股","sid":"106.ETN","p":332.04,"c":2.185,"v":349413.075},{"t":"FLNC","n":"FuelCell 能源","d":"燃料电池","s":"AI·算力与电力","m":"美股","sid":"105.FLNC","p":5.387,"c":6.211,"v":3532831.172},{"t":"GEV","n":"GE Vernova","d":"燃气轮机/电网设备","s":"AI·算力与电力","m":"美股","sid":"106.GEV","p":746.44,"c":2.072,"v":861282.9864},{"t":"VRT","n":"Vertiv","d":"数据中心电源/散热，AI 基建核心","s":"AI·算力与电力","m":"美股","sid":"106.VRT","p":184.38,"c":4.571,"v":1538773.8639},{"t":"VST","n":"Vistra 能源","d":"电力 IPP，AI 耗电受益","s":"AI·算力与电力","m":"美股","sid":"106.VST","p":132.81,"c":2.723,"v":208382.6069},{"t":"ASTS","n":"AST SpaceMobile","d":"手机直连卫星通信","s":"核能与航天","m":"美股","sid":"105.ASTS","p":26.33,"c":-2.264,"v":4401244.1901},{"t":"CCJ","n":"Cameco","d":"铀矿龙头","s":"核能与航天","m":"美股","sid":"106.CCJ","p":65.26,"c":-0.092,"v":101686.4623},{"t":"LYTE","n":"(待核)","d":"待核实新票","s":"核能与航天","m":"美股","sid":"107.LYTE","p":14.83,"c":1.367,"v":354671.5852},{"t":"OKLO","n":"Oklo","d":"快堆核能新贵","s":"核能与航天","m":"美股","sid":"106.OKLO","p":19.76,"c":5.612,"v":677654.6794},{"t":"RDW","n":"Redwire","d":"航天基础设施/太空制造","s":"核能与航天","m":"美股","sid":"106.RDW","p":6.817,"c":2.342,"v":180197.91243},{"t":"RKLB","n":"Rocket Lab","d":"电子号火箭 + 航天系统","s":"核能与航天","m":"美股","sid":"105.RKLB","p":58.13,"c":2.45,"v":14258146.6658},{"t":"SMR","n":"NuScale","d":"小型模块化核反应堆","s":"核能与航天","m":"美股","sid":"106.SMR","p":3.029,"c":-3.658,"v":1151155.04788},{"t":"SPCX","n":"SpaceX","d":"马斯克航天巨头，星链，2026年6月上市","s":"核能与航天","m":"美股","sid":"105.SPCX","p":137.27,"c":2.494,"v":1099496922.7232},{"t":"SPCXUSD1","n":"SpaceX(V1)","d":"SpaceX 早期计价变体合约","s":"核能与航天","m":"美股","sid":"105.SPCX","p":137.51,"c":2.466,"v":1311405.0673},{"t":"URNM","n":"铀矿ETF","d":"实物铀/铀企 ETF","s":"核能与航天","m":"美股","sid":"107.URNM","p":37.38,"c":-0.849,"v":1205955.4827},{"t":"ACN","n":"埃森哲","d":"IT 咨询巨头","s":"软件与云","m":"美股","sid":"106.ACN","p":246.31,"c":-2.633,"v":1236764.1358},{"t":"ADBE","n":"Adobe","d":"创意软件帝国","s":"软件与云","m":"美股","sid":"105.ADBE","p":211.13,"c":-3.839,"v":2322818.5098},{"t":"AKAM","n":"Akamai","d":"CDN/边缘云","s":"软件与云","m":"美股","sid":"105.AKAM","p":112.58,"c":1.57,"v":316529.4965},{"t":"CRM","n":"Salesforce","d":"CRM 软件龙头","s":"软件与云","m":"美股","sid":"106.CRM","p":177.33,"c":-3.061,"v":750477.2447},{"t":"CRWD","n":"CrowdStrike","d":"终端安全/云安全龙头","s":"软件与云","m":"美股","sid":"105.CRWD","p":249.05,"c":-3.078,"v":8188848.1269},{"t":"CSCO","n":"思科","d":"网络设备老牌巨头","s":"软件与云","m":"美股","sid":"105.CSCO","p":119.88,"c":2.069,"v":1763596.0472},{"t":"DDOG","n":"Datadog","d":"云监控 SaaS","s":"软件与云","m":"美股","sid":"105.DDOG","p":186.48,"c":-1.915,"v":1031487.0252},{"t":"GTLB","n":"GitLab","d":"DevOps 开发平台","s":"软件与云","m":"美股","sid":"105.GTLB","p":53.96,"c":-6.075,"v":1230975.7504},{"t":"IBM","n":"IBM","d":"企业计算 + AI 咨询","s":"软件与云","m":"美股","sid":"106.IBM","p":284.37,"c":0.484,"v":3089783.0155},{"t":"MDB","n":"MongoDB","d":"NoSQL 数据库","s":"软件与云","m":"美股","sid":"105.MDB","p":270.7,"c":2.336,"v":992422.295},{"t":"NET","n":"Cloudflare","d":"CDN + 边缘安全","s":"软件与云","m":"美股","sid":"106.NET","p":354.37,"c":-5.875,"v":23255868.2511},{"t":"NOW","n":"ServiceNow","d":"企业工作流 SaaS","s":"软件与云","m":"美股","sid":"106.NOW","p":85.25,"c":-0.023,"v":1231216.2212},{"t":"ORCL","n":"甲骨文","d":"数据库+OCI 云，AI 算力大单","s":"软件与云","m":"美股","sid":"106.ORCL","p":99.49,"c":3.313,"v":34369052.6937},{"t":"PANW","n":"Palo Alto","d":"网络安全龙头","s":"软件与云","m":"美股","sid":"105.PANW","p":458.12,"c":-2.786,"v":9937504.4444},{"t":"SHOP","n":"Shopify","d":"电商独立站 SaaS","s":"软件与云","m":"美股","sid":"105.SHOP","p":155.01,"c":3.485,"v":2227754.643},{"t":"SNOW","n":"Snowflake","d":"云数据仓库","s":"软件与云","m":"美股","sid":"106.SNOW","p":292.47,"c":-1.349,"v":1180501.8976},{"t":"TEAM","n":"Atlassian","d":"Jira/Confluence 协作工具","s":"软件与云","m":"美股","sid":"105.TEAM","p":135.36,"c":-2.696,"v":683522.9315},{"t":"ZS","n":"Zscaler","d":"云安全 SASE","s":"软件与云","m":"美股","sid":"105.ZS","p":277.52,"c":-3.448,"v":426143.1313},{"t":"COIN","n":"Coinbase","d":"美国最大合规加密交易所","s":"加密·金融科技","m":"美股","sid":"105.COIN","p":108.35,"c":9.733,"v":60865307.1068},{"t":"CRCL","n":"Circle","d":"USDC 发行商，稳定币龙头","s":"加密·金融科技","m":"美股","sid":"106.CRCL","p":49.14,"c":5.045,"v":144607942.1888},{"t":"FRHC","n":"Freedom 控股","d":"零售经纪+加密交易","s":"加密·金融科技","m":"美股","sid":"105.FRHC","p":167.28,"c":1.671,"v":8670486.3796},{"t":"HOOD","n":"Robinhood","d":"零佣金券商，加密业务扩张","s":"加密·金融科技","m":"美股","sid":"105.HOOD","p":72.57,"c":4.583,"v":35603083.21},{"t":"IBKR","n":"盈透证券","d":"全球互联网券商","s":"加密·金融科技","m":"美股","sid":"105.IBKR","p":79.72,"c":3.117,"v":1496287.848},{"t":"NU","n":"Nubank","d":"拉美最大数字银行","s":"加密·金融科技","m":"美股","sid":"106.NU","p":12.96,"c":7.552,"v":174997.6647},{"t":"PAYP","n":"支付(待核)","d":"疑似 PayPal 关联新票，待核实","s":"加密·金融科技","m":"美股","sid":"105.PAYP","p":13.5,"c":3.846,"v":906785.2997},{"t":"SOFI","n":"SoFi","d":"数字银行/信贷","s":"加密·金融科技","m":"美股","sid":"105.SOFI","p":13.28,"c":2.628,"v":319249.8359},{"t":"APLD","n":"Applied Digital","d":"数据中心+HPC 托管","s":"加密·矿商与BTC持仓","m":"美股","sid":"105.APLD","p":12.99,"c":-0.154,"v":420288.2423},{"t":"BITO","n":"比特币期货ETF","d":"ProShares 比特币策略 ETF","s":"加密·矿商与BTC持仓","m":"美股","sid":"107.BITO","p":13.53,"c":7.126,"v":504403.7669},{"t":"BMNR","n":"BitMine Immersion","d":"BTC 挖矿，ETH 巨额持仓","s":"加密·矿商与BTC持仓","m":"美股","sid":"106.BMNR","p":12.35,"c":7.955,"v":29736438.0537},{"t":"CYPH","n":"(待核)","d":"待核实新票","s":"加密·矿商与BTC持仓","m":"美股","sid":"105.CYPH","p":1.425,"c":-1.927,"v":2731301.25782},{"t":"HUT","n":"Hut 8","d":"BTC 挖矿+HPC","s":"加密·矿商与BTC持仓","m":"美股","sid":"105.HUT","p":60.03,"c":3.804,"v":1274337.4409},{"t":"IBIT","n":"比特币现货ETF","d":"贝莱德 IBIT","s":"加密·矿商与BTC持仓","m":"美股","sid":"105.IBIT","p":28.75,"c":6.679,"v":311972.4502},{"t":"IREN","n":"Iris Energy","d":"澳洲 BTC 矿商，转型 AI 算力","s":"加密·矿商与BTC持仓","m":"美股","sid":"105.IREN","p":13.9,"c":4.748,"v":9586378.3344},{"t":"MARA","n":"Marathon Digital","d":"BTC 挖矿商","s":"加密·矿商与BTC持仓","m":"美股","sid":"105.MARA","p":5.385,"c":15.015,"v":2949601.38226},{"t":"MSTR","n":"Strategy","d":"原 MicroStrategy，全球最大比特币持仓公司","s":"加密·矿商与BTC持仓","m":"美股","sid":"105.MSTR","p":70.7,"c":8.286,"v":267386033.2101},{"t":"MSTU","n":"Strategy 2倍多","d":"Defiance MSTR 2 倍做多 ETF","s":"加密·矿商与BTC持仓","m":"美股","sid":"107.MSTU","p":6.761,"c":16.228,"v":24378767.6581},{"t":"MVLL","n":"杠杆产品(待核)","d":"待核实杠杆/主题产品","s":"加密·矿商与BTC持仓","m":"美股","sid":"105.MVLL","p":8.9,"c":5.713,"v":18699092.72407},{"t":"USDEX","n":"(待核)","d":"疑似美元稳定币相关","s":"加密·矿商与BTC持仓","m":"美股","sid":"","p":4.838,"c":10.431,"v":2581001.77694},{"t":"AMC","n":"AMC 娱乐","d":"连锁影院 meme 股","s":"互联网·媒体·游戏","m":"美股","sid":"106.AMC","p":3.386,"c":5.812,"v":1980112.78277},{"t":"CVNA","n":"Carvana","d":"二手车电商","s":"互联网·媒体·游戏","m":"美股","sid":"106.CVNA","p":76.81,"c":0.418,"v":1146476.7593},{"t":"DIS","n":"迪士尼","d":"影视+乐园帝国","s":"互联网·媒体·游戏","m":"美股","sid":"106.DIS","p":132.81,"c":-0.12,"v":1228706.9229},{"t":"DJT","n":"Trump Media","d":"Truth Social 社交平台","s":"互联网·媒体·游戏","m":"美股","sid":"105.DJT","p":3.308,"c":-1.811,"v":3191895.23562},{"t":"DKNG","n":"DraftKings","d":"体育博彩","s":"互联网·媒体·游戏","m":"美股","sid":"105.DKNG","p":17.84,"c":0.848,"v":488952.0934},{"t":"EBAY","n":"eBay","d":"C2C 电商老牌","s":"互联网·媒体·游戏","m":"美股","sid":"105.EBAY","p":107.02,"c":-1.364,"v":494805.9169},{"t":"GME","n":"GameStop","d":"游戏零售 meme 股","s":"互联网·媒体·游戏","m":"美股","sid":"106.GME","p":25.47,"c":-1.087,"v":7227764.7931},{"t":"NFLX","n":"奈飞","d":"流媒体龙头","s":"互联网·媒体·游戏","m":"美股","sid":"105.NFLX","p":59.96,"c":0.892,"v":11171337.8621},{"t":"NOK","n":"诺基亚","d":"通信设备","s":"互联网·媒体·游戏","m":"美股","sid":"106.NOK","p":7.907,"c":0.279,"v":1210019.13472},{"t":"PYPL","n":"PayPal","d":"在线支付","s":"互联网·媒体·游戏","m":"美股","sid":"105.PYPL","p":57.14,"c":-0.436,"v":175113.3599},{"t":"RUM","n":"Rumble","d":"视频平台","s":"互联网·媒体·游戏","m":"美股","sid":"105.RUM","p":4.232,"c":5.012,"v":255845.67142},{"t":"SONY","n":"索尼","d":"游戏/娱乐/影像","s":"互联网·媒体·游戏","m":"美股","sid":"106.SONY","p":25.89,"c":-0.039,"v":589033.474},{"t":"TTWO","n":"Take-Two","d":"GTA 游戏开发商","s":"互联网·媒体·游戏","m":"美股","sid":"105.TTWO","p":241.05,"c":1.367,"v":2611993.1056},{"t":"UBER","n":"Uber","d":"网约车/外卖平台","s":"互联网·媒体·游戏","m":"美股","sid":"106.UBER","p":61.84,"c":-0.338,"v":1441899.5384},{"t":"ZM","n":"Zoom","d":"视频会议","s":"互联网·媒体·游戏","m":"美股","sid":"105.ZM","p":90.44,"c":-4.68,"v":989574.1733},{"t":"BAC","n":"美国银行","d":"四大行之一","s":"金融·银行与资管","m":"美股","sid":"106.BAC","p":46.66,"c":0.474,"v":1325997.4832},{"t":"BRKB","n":"伯克希尔·B","d":"巴菲特集团 B 类股","s":"金融·银行与资管","m":"美股","sid":"","p":571.66,"c":-0.793,"v":1079452.0595},{"t":"BX","n":"黑石","d":"另类资管巨头","s":"金融·银行与资管","m":"美股","sid":"106.BX","p":120.44,"c":0.291,"v":245528.7748},{"t":"GS","n":"高盛","d":"投行龙头","s":"金融·银行与资管","m":"美股","sid":"106.GS","p":815.6,"c":1.681,"v":381578.0401},{"t":"JPM","n":"摩根大通","d":"美国最大银行","s":"金融·银行与资管","m":"美股","sid":"106.JPM","p":313.42,"c":1.087,"v":829674.0993},{"t":"V","n":"Visa","d":"全球支付网络","s":"金融·银行与资管","m":"美股","sid":"106.V","p":439.43,"c":0.791,"v":844000.8792},{"t":"ABBV","n":"艾伯维","d":"自免/医美","s":"医药健康","m":"美股","sid":"106.ABBV","p":289.4,"c":-0.471,"v":216301.0284},{"t":"AMGN","n":"安进","d":"生物制药","s":"医药健康","m":"美股","sid":"105.AMGN","p":482.51,"c":-0.192,"v":115841.1021},{"t":"HIMS","n":"Hims&Hers","d":"在线健康，仿制 GLP-1","s":"医药健康","m":"美股","sid":"106.HIMS","p":14.07,"c":-1.746,"v":1101419.0653},{"t":"JNJ","n":"强生","d":"综合医药","s":"医药健康","m":"美股","sid":"106.JNJ","p":263.86,"c":-1.882,"v":99444.0051},{"t":"LLY","n":"礼来","d":"GLP-1 减肥药双雄","s":"医药健康","m":"美股","sid":"106.LLY","p":1415.69,"c":-0.922,"v":3122919.4995},{"t":"MDT","n":"美敦力","d":"医疗器械","s":"医药健康","m":"美股","sid":"106.MDT","p":93.11,"c":-1.367,"v":64609.0079},{"t":"MRK","n":"默克","d":"制药，K 药","s":"医药健康","m":"美股","sid":"106.MRK","p":143.15,"c":-0.466,"v":129099.6705},{"t":"MRNA","n":"Moderna","d":"mRNA 疫苗","s":"医药健康","m":"美股","sid":"105.MRNA","p":254.72,"c":1.075,"v":9954559.2278},{"t":"NVO","n":"诺和诺德","d":"减肥药巨头","s":"医药健康","m":"美股","sid":"106.NVO","p":41.39,"c":0.681,"v":454724.7337},{"t":"PFE","n":"辉瑞","d":"制药巨头","s":"医药健康","m":"美股","sid":"106.PFE","p":28.58,"c":-1.584,"v":685664.5163},{"t":"TWST","n":"Twist","d":"DNA 合成","s":"医药健康","m":"美股","sid":"105.TWST","p":112.65,"c":-0.679,"v":247095.0068},{"t":"UNH","n":"联合健康","d":"健康保险巨头","s":"医药健康","m":"美股","sid":"106.UNH","p":359.33,"c":-0.666,"v":653686.4306},{"t":"VKTX","n":"Viking","d":"口服减肥药新贵","s":"医药健康","m":"美股","sid":"105.VKTX","p":34.31,"c":10.428,"v":924235.6675},{"t":"COST","n":"好市多","d":"会员制仓储零售","s":"消费·零售·餐饮","m":"美股","sid":"105.COST","p":1079.3,"c":-0.558,"v":2538760.1688},{"t":"GPRO","n":"GoPro","d":"运动相机","s":"消费·零售·餐饮","m":"美股","sid":"105.GPRO","p":0.494,"c":-1.002,"v":327099.8436},{"t":"HD","n":"家得宝","d":"建材家居零售","s":"消费·零售·餐饮","m":"美股","sid":"106.HD","p":350.4,"c":0.37,"v":374051.4457},{"t":"KO","n":"可口可乐","d":"饮料巨头","s":"消费·零售·餐饮","m":"美股","sid":"106.KO","p":95.43,"c":-1.016,"v":940038.6003},{"t":"MCD","n":"麦当劳","d":"快餐连锁","s":"消费·零售·餐饮","m":"美股","sid":"106.MCD","p":282.77,"c":0.071,"v":835122.3797},{"t":"MELI","n":"Mercado Libre","d":"拉美电商龙头","s":"消费·零售·餐饮","m":"美股","sid":"105.MELI","p":1472.95,"c":0.836,"v":187517.2239},{"t":"NKE","n":"耐克","d":"运动品牌","s":"消费·零售·餐饮","m":"美股","sid":"106.NKE","p":35.28,"c":3.43,"v":606063.1765},{"t":"WEN","n":"Wendy's","d":"快餐连锁","s":"消费·零售·餐饮","m":"美股","sid":"105.WEN","p":9.197,"c":-0.809,"v":469437.90565},{"t":"WMT","n":"沃尔玛","d":"零售之王","s":"消费·零售·餐饮","m":"美股","sid":"105.WMT","p":124.51,"c":-1.065,"v":1280140.214},{"t":"EQT","n":"EQT","d":"天然气生产商","s":"能源与资源","m":"美股","sid":"106.EQT","p":51.17,"c":1.267,"v":1475736.5963},{"t":"GDX","n":"金矿ETF","d":"黄金矿企 ETF","s":"能源与资源","m":"美股","sid":"107.GDX","p":81.88,"c":-0.341,"v":915178.9467},{"t":"MP","n":"MP Materials","d":"美国稀土龙头","s":"能源与资源","m":"美股","sid":"106.MP","p":37.5,"c":1.819,"v":436514.0304},{"t":"OXY","n":"西方石油","d":"油气，巴菲特持股","s":"能源与资源","m":"美股","sid":"106.OXY","p":54.61,"c":-0.018,"v":1051210.4663},{"t":"XLE","n":"能源ETF","d":"能源板块 ETF","s":"能源与资源","m":"美股","sid":"107.XLE","p":62.78,"c":0.064,"v":345810.1613},{"t":"XOM","n":"埃克森美孚","d":"石油巨头","s":"能源与资源","m":"美股","sid":"106.XOM","p":162.93,"c":-0.025,"v":1228912.2213},{"t":"CAT","n":"卡特彼勒","d":"工程机械龙头","s":"汽车与工业","m":"美股","sid":"106.CAT","p":571.46,"c":1.767,"v":845825.5965},{"t":"NIO","n":"蔚来","d":"中国新势力电动车","s":"汽车与工业","m":"美股","sid":"106.NIO","p":2.308,"c":-0.688,"v":216410.15508},{"t":"RIVN","n":"Rivian","d":"电动皮卡","s":"汽车与工业","m":"美股","sid":"105.RIVN","p":11.66,"c":-0.85,"v":778522.2206},{"t":"BABA","n":"阿里巴巴","d":"中国电商+云计算","s":"中概股","m":"美股","sid":"106.BABA","p":87.5,"c":0.425,"v":5429601.5912},{"t":"PDD","n":"拼多多","d":"低价电商+TEMU","s":"中概股","m":"美股","sid":"105.PDD","p":89.46,"c":-0.167,"v":643903.0603},{"t":"ZCSH","n":"(待核)","d":"中概新票待核实","s":"中概股","m":"美股","sid":"107.ZCSH","p":20.15,"c":-0.395,"v":726274.6768},{"t":"IGV","n":"软件ETF","d":"软件板块","s":"ETF·宽基与行业","m":"美股","sid":"107.IGV","p":101.5,"c":-0.344,"v":193566.9492},{"t":"IWM","n":"罗素2000ETF","d":"小盘股宽基","s":"ETF·宽基与行业","m":"美股","sid":"107.IWM","p":271.68,"c":0.525,"v":653891.5582},{"t":"QQQ","n":"纳指100ETF","d":"纳斯达克 100 宽基","s":"ETF·宽基与行业","m":"美股","sid":"105.QQQ","p":652.1,"c":0.369,"v":335683920.0552},{"t":"SPY","n":"标普500ETF","d":"美股宽基","s":"ETF·宽基与行业","m":"美股","sid":"107.SPY","p":723.99,"c":-0.047,"v":114184554.9913},{"t":"XBI","n":"生物科技ETF","d":"生医板块","s":"ETF·宽基与行业","m":"美股","sid":"107.XBI","p":160.84,"c":1.83,"v":685843.0025},{"t":"AMDL","n":"AMD 2倍","d":"AMD 2 倍做多","s":"ETF·杠杆","m":"美股","sid":"105.AMDL","p":31.12,"c":6.031,"v":1037946.6043},{"t":"KORU","n":"韩国2倍多","d":"MSCI 韩国 2 倍","s":"ETF·杠杆","m":"美股","sid":"107.KORU","p":7.681,"c":4.903,"v":488900745.28511},{"t":"KSTR","n":"(待核)","d":"待核实杠杆产品","s":"ETF·杠杆","m":"美股","sid":"107.KSTR","p":19.76,"c":2.649,"v":5340816.774},{"t":"MUU","n":"(待核)","d":"疑似 MU 相关杠杆，待核实","s":"ETF·杠杆","m":"美股","sid":"105.MUU","p":13.52,"c":18.389,"v":132405888.4459},{"t":"NVDL","n":"英伟达2倍","d":"NVDA 2 倍做多","s":"ETF·杠杆","m":"美股","sid":"105.NVDL","p":10.49,"c":1.647,"v":28222511.8696},{"t":"SQQQ","n":"纳指3倍空","d":"纳指 100 三倍做空","s":"ETF·杠杆","m":"美股","sid":"105.SQQQ","p":45.37,"c":-1.241,"v":66201571.4526},{"t":"TBT","n":"国债2倍空","d":"20年+国债 2 倍做空","s":"ETF·杠杆","m":"美股","sid":"107.TBT","p":38.71,"c":-0.283,"v":886226.9029},{"t":"TMF","n":"国债3倍多","d":"20年+国债 3 倍做多","s":"ETF·杠杆","m":"美股","sid":"107.TMF","p":29.15,"c":0.172,"v":552414.9578},{"t":"TQQQ","n":"纳指3倍多","d":"纳指 100 三倍做多","s":"ETF·杠杆","m":"美股","sid":"105.TQQQ","p":48.64,"c":1.165,"v":125358325.5957},{"t":"TSLL","n":"特斯拉2倍","d":"TSLA 2 倍做多","s":"ETF·杠杆","m":"美股","sid":"105.TSLL","p":8.208,"c":-2.309,"v":1549182.57691},{"t":"TZA","n":"罗素3倍空","d":"小盘 3 倍做空","s":"ETF·杠杆","m":"美股","sid":"107.TZA","p":49.45,"c":-1.612,"v":351022.4151},{"t":"UVXY","n":"VIX 2倍","d":"恐慌指数 2 倍","s":"ETF·杠杆","m":"美股","sid":"107.UVXY","p":19.39,"c":-4.294,"v":12944904.6756},{"t":"EIDO","n":"印尼ETF","d":"MSCI 印尼","s":"ETF·国家与地区","m":"美股","sid":"107.EIDO","p":10.538,"c":-1.191,"v":1551900.55926},{"t":"EWJ","n":"日本ETF","d":"MSCI 日本","s":"ETF·国家与地区","m":"美股","sid":"107.EWJ","p":89.85,"c":0.391,"v":617718.9353},{"t":"EWT","n":"台湾ETF","d":"MSCI 台湾","s":"ETF·国家与地区","m":"美股","sid":"107.EWT","p":86.81,"c":0.871,"v":1897516.9395},{"t":"EWY","n":"韩国ETF","d":"MSCI 韩国","s":"ETF·国家与地区","m":"美股","sid":"107.EWY","p":148.88,"c":1.632,"v":113234312.4054},{"t":"EWZ","n":"巴西ETF","d":"MSCI 巴西","s":"ETF·国家与地区","m":"美股","sid":"107.EWZ","p":31.13,"c":1.401,"v":493911.7299},{"t":"EWZS","n":"巴西小盘ETF","d":"巴西小盘","s":"ETF·国家与地区","m":"美股","sid":"105.EWZS","p":10.79,"c":-0.286,"v":2552081.08754},{"t":"ANDD","n":"(待核)","d":"疑似 AMD 相关变体，待核实","s":"美股·待核实","m":"美股","sid":"107.ANDD","p":7.006,"c":-5.745,"v":912065.9284},{"t":"ANUU","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"107.ANUU","p":25.05,"c":6.099,"v":917842.4893},{"t":"ARTY","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"107.ARTY","p":60.88,"c":1.84,"v":51922.7337},{"t":"BBX","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"","p":10.76,"c":-1.321,"v":1692481.21313},{"t":"BNC","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"105.BNC","p":2.68,"c":4.443,"v":4317562.37403},{"t":"BOT","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"105.BOT","p":19.1,"c":-5.022,"v":817355.1834},{"t":"BSP","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"105.BSP","p":41.49,"c":-1.449,"v":726904.1103},{"t":"CBRS","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"105.CBRS","p":103.67,"c":5.388,"v":29601492.9757},{"t":"CRML","n":"(待核)","d":"疑似 Critical Metals，待核实","s":"美股·待核实","m":"美股","sid":"105.CRML","p":2.475,"c":4.035,"v":1104023.57663},{"t":"DAMD","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"107.DAMD","p":10.15,"c":-5.844,"v":933932.8742},{"t":"FWDI","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"105.FWDI","p":3.087,"c":9.507,"v":2593047.89018},{"t":"INTW","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"105.INTW","p":4.976,"c":5.134,"v":15445163.75712},{"t":"NVD","n":"(待核)","d":"疑似英伟达相关变体，待核实","s":"美股·待核实","m":"美股","sid":"105.NVD","p":5.778,"c":-1.551,"v":1121692.32884},{"t":"ONDS","n":"(待核)","d":"疑似 Ondas 无人机/工业物联网，待核实","s":"美股·待核实","m":"美股","sid":"105.ONDS","p":3.97,"c":0.992,"v":1098286.90068},{"t":"QNTX","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"107.BUZZ","p":53.52,"c":2.196,"v":4964938.1791},{"t":"RAM","n":"(待核)","d":"疑似 Ramaco 煤炭，待核实","s":"美股·待核实","m":"美股","sid":"107.RAM","p":5.076,"c":8.23,"v":4686223.81282},{"t":"SECZ","n":"(待核)","d":"疑似 21Shares Solana ETF，待核实","s":"美股·待核实","m":"美股","sid":"106.SECZ","p":6.086,"c":0.247,"v":450540.6982},{"t":"SHAZ","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"105.SHAZ","p":22.98,"c":1.726,"v":3030283.9282},{"t":"SKDD","n":"(待核)","d":"疑似韩国存储相关杠杆，待核实","s":"美股·待核实","m":"美股","sid":"105.SKDD","p":7.196,"c":-5.053,"v":17104283.41982},{"t":"SKHY","n":"(待核)","d":"疑似 SK 海力士相关，待核实","s":"美股·待核实","m":"美股","sid":"105.SKHY","p":132.08,"c":2.427,"v":307491893.6896},{"t":"SKUU","n":"(待核)","d":"疑似韩国半导体杠杆，待核实","s":"美股·待核实","m":"美股","sid":"105.SKUU","p":11.84,"c":4.965,"v":10406085.2685},{"t":"SNXX","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"107.SNXX","p":17.28,"c":6.66,"v":212344098.25738},{"t":"STRC","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"105.STRC","p":94.13,"c":4.682,"v":9125241.1523},{"t":"STXX","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"107.STXX","p":527.13,"c":3.605,"v":2389120.2669},{"t":"USAR","n":"(待核)","d":"待核实新票","s":"美股·待核实","m":"美股","sid":"105.USAR","p":6.814,"c":6.669,"v":5814857.54113},{"t":"HK0992","n":"联想(0992)","d":"PC/服务器巨头","s":"科技与互联网","m":"港股","sid":"116.00992","p":19.11,"c":-0.469,"v":368059.1325},{"t":"HK1810","n":"小米(1810)","d":"手机+SU7 汽车+IoT","s":"科技与互联网","m":"港股","sid":"116.01810","p":24.69,"c":-0.724,"v":3336008.5001},{"t":"KUAISHOU","n":"快手","d":"短视频第二大平台","s":"科技与互联网","m":"港股","sid":"116.01024","p":2.634,"c":-1.015,"v":841168.16955},{"t":"MEITUAN","n":"美团","d":"本地生活/外卖龙头","s":"科技与互联网","m":"港股","sid":"116.83690","p":8.594,"c":-0.796,"v":434644.77782},{"t":"MINIMAX","n":"MiniMax(0100)","d":"大模型六小龙，海螺 AI/Talkie","s":"科技与互联网","m":"港股","sid":"116.00100","p":23.25,"c":8.848,"v":60799482.8755},{"t":"TENCENT","n":"腾讯控股","d":"社交+游戏+投资帝国","s":"科技与互联网","m":"港股","sid":"116.00700","p":44.59,"c":0.451,"v":994824.91},{"t":"XIAOMI","n":"小米(新代号)","d":"小米集团，与HK1810同主体","s":"科技与互联网","m":"港股","sid":"116.01810","p":3.151,"c":-0.818,"v":1298984.02017},{"t":"ZHIPU","n":"智谱AI(2513)","d":"大模型六小龙，港股 AI 第一股","s":"科技与互联网","m":"港股","sid":"116.02513","p":50.7,"c":3.154,"v":44937436.4807},{"t":"GIGADEV","n":"(待核)","d":"待核实新票","s":"AI与新经济","m":"港股","sid":"","p":33.13,"c":2.316,"v":4627318.167},{"t":"HK0625","n":"(待核)","d":"待核实新票","s":"AI与新经济","m":"港股","sid":"","p":31.96,"c":1.332,"v":89129.156},{"t":"HK1888","n":"(待核)","d":"待核实新票","s":"AI与新经济","m":"港股","sid":"","p":23.32,"c":-0.681,"v":303540.5176},{"t":"ZHONGJI","n":"(待核)","d":"港股新票待核实","s":"AI与新经济","m":"港股","sid":"116.03308","p":63.3,"c":-1.063,"v":22660634.4355},{"t":"BYD","n":"比亚迪股份","d":"新能源车+电池龙头","s":"消费与汽车","m":"港股","sid":"116.01211","p":6.84,"c":-1.907,"v":1154540.54261},{"t":"POPMART","n":"泡泡玛特","d":"潮玩盲盒龙头","s":"消费与汽车","m":"港股","sid":"116.09992","p":16.8,"c":-1.351,"v":421264.1101},{"t":"CSOPSAMSUNG2L","n":"三星电子2倍","d":"南方东英三星电子 2 倍杠杆","s":"韩股杠杆产品","m":"港股","sid":"","p":4.096,"c":3.513,"v":3469558.46598},{"t":"CSOPSKHYNIX2L","n":"SK海力士2倍","d":"南方东英 SK 海力士 2 倍杠杆","s":"韩股杠杆产品","m":"港股","sid":"","p":2.109,"c":3.994,"v":18692265.15657},{"t":"HK0700","n":"腾讯(0700)","d":"腾讯控股港股上市主体","s":"待核实","m":"港股","sid":"116.00700","p":348.71,"c":0.334,"v":796079.7126},{"t":"HANMI","n":"韩美药品","d":"韩国药企","s":"韩国股票","m":"韩股","sid":"177.008930","p":133.73,"c":4.526,"v":457494.4716},{"t":"HYUNDAI","n":"现代汽车","d":"韩国车企龙头","s":"韩国股票","m":"韩股","sid":"177.005380","p":211.42,"c":3.404,"v":1332978.5429},{"t":"LGELECTRONICS","n":"LG 电子","d":"家电/显示","s":"韩国股票","m":"韩股","sid":"177.066570","p":114.57,"c":-0.426,"v":93537.6811},{"t":"NAVER","n":"Naver","d":"韩国搜索引擎巨头","s":"韩国股票","m":"韩股","sid":"177.035420","p":125.11,"c":3.311,"v":451582.0552},{"t":"SAMSUNG","n":"三星电子","d":"韩国存储/电子巨头","s":"韩国股票","m":"韩股","sid":"177.005930","p":142.08,"c":1.798,"v":137592627.6783},{"t":"SKHYNIX","n":"SK 海力士","d":"HBM 高带宽存储龙头","s":"韩国股票","m":"韩股","sid":"177.000660","p":969.28,"c":2.287,"v":917642164.6038},{"t":"KODEX200","n":"KODEX 200","d":"韩国 200 指数 ETF","s":"韩国ETF","m":"韩股","sid":"177.0219E0","p":62.93,"c":1.255,"v":43429.7943},{"t":"SAMSUNGEM","n":"(待核)","d":"疑似三星证券，待核实","s":"韩国ETF","m":"韩股","sid":"","p":737.66,"c":2.192,"v":578905.8261},{"t":"CXMT","n":"长鑫存储","d":"国产 DRAM 存储芯片龙头","s":"A股公司(代币化)","m":"A股","sid":"","p":6.165,"c":4.936,"v":15417680.32548},{"t":"UNITREE","n":"宇树科技","d":"人形机器人独角兽","s":"A股公司(代币化)","m":"A股","sid":"","p":108.69,"c":-1.62,"v":24234768.0311},{"t":"MOONSHOT","n":"月之暗面(Pre-IPO)","d":"Kimi 大模型，盘前合约","s":"Pre-IPO 盘前合约","m":"盘前","sid":"","p":53.28,"c":0.207,"v":127048.3502},{"t":"OPENAI","n":"OpenAI(Pre-IPO)","d":"ChatGPT 开发商，盘前合约","s":"Pre-IPO 盘前合约","m":"盘前","sid":"107.OAIW","p":1276.6,"c":6.347,"v":10700764.8785},{"t":"OURA","n":"Oura(Pre-IPO)","d":"智能戒指健康硬件，盘前合约","s":"Pre-IPO 盘前合约","m":"盘前","sid":"105.OURA","p":49.94,"c":-0.834,"v":34284.5739},{"t":"PREDICT","n":"(待核)","d":"待核实盘前合约","s":"Pre-IPO 盘前合约","m":"盘前","sid":"107.DICE","p":0.794,"c":-16.789,"v":3052372.0055},{"t":"BZ","n":"布伦特原油","d":"Brent 原油合约","s":"商品衍生品","m":"商品","sid":"","p":88.89,"c":-0.826,"v":288012825.9603},{"t":"CL","n":"WTI原油","d":"WTI 原油合约","s":"商品衍生品","m":"商品","sid":"177.261220","p":81.82,"c":0.208,"v":247250573.6122},{"t":"COPPER","n":"铜","d":"COMEX 铜合约","s":"商品衍生品","m":"商品","sid":"","p":5.656,"c":1.362,"v":16379759.0258},{"t":"NATGAS","n":"天然气","d":"亨利港天然气合约","s":"商品衍生品","m":"商品","sid":"","p":3.398,"c":-1.221,"v":124916874.8283},{"t":"XAG","n":"白银","d":"白银现货合约","s":"商品衍生品","m":"商品","sid":"","p":45.97,"c":1.546,"v":775924372.3222},{"t":"XAU","n":"黄金","d":"伦敦金现货合约","s":"商品衍生品","m":"商品","sid":"","p":3785.96,"c":0.311,"v":2196940510.42},{"t":"XPD","n":"钯金","d":"钯金现货合约","s":"商品衍生品","m":"商品","sid":"","p":936.22,"c":-0.912,"v":11472562.8749},{"t":"XPT","n":"铂金","d":"铂金现货合约","s":"商品衍生品","m":"商品","sid":"","p":1371.64,"c":1.711,"v":11928886.6266},{"t":"USDBRL","n":"美元/雷亚尔","d":"美元兑巴西雷亚尔","s":"外汇衍生品","m":"外汇","sid":"","p":5.6884,"c":-0.552,"v":709914.78312},{"t":"ALL","n":"全加密市值","d":"全加密总市值指数合约","s":"加密指数","m":"指数","sid":"","p":0.4033,"c":0.398,"v":478688.6774},{"t":"BTCDOM","n":"BTC Dominance","d":"比特币市值占比合约","s":"加密指数","m":"指数","sid":"","p":5544.0,"c":3.556,"v":3445186.1}];
+let LIVE = null;
+
+const $ = id => document.getElementById(id);
+const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const fmtP = value => {
+  const p = Number(value);
+  if (value === null || value === undefined || !Number.isFinite(p)) return '—';
+  if (p >= 1000) return p.toLocaleString('en-US',{maximumFractionDigits:0});
+  if (p >= 1) return p.toFixed(2);
+  if (p < .01) return p.toPrecision(3);
+  return p.toFixed(4);
+};
+function quoteFromMap(map,ticker) {
+  if (!map) return null;
+  return map[ticker] || map[`${ticker}USDT`] || map[`${ticker}USDC`] || map[`${ticker}USD`] || null;
+}
+function quoteOf(item) {
+  const live = quoteFromMap(LIVE,item.t);
+  const price = live ? Number(live[0]) : item.p;
+  const change = live ? Number(live[1]) : item.c;
+  return {
+    p: Number.isFinite(price) ? price : item.p,
+    c: change === null || change === undefined || !Number.isFinite(change) ? null : change
+  };
+}
+function changeText(change) {
+  return change === null ? '—' : (change >= 0 ? '+' : '') + change.toFixed(2) + '%';
+}
+function changeClass(change) {
+  return change === null || change === 0 ? 'neutral' : change > 0 ? 'up' : 'down';
+}
+function safeUrl(value) {
+  try {
+    const url = new URL(value);
+    return ['http:','https:'].includes(url.protocol) ? url.href : '#';
+  } catch { return '#'; }
+}
+
+const state = { view:'catalog', market:'全部', query:'', rankDesc:true };
+const markets = ['全部', ...new Set(ITEMS.map(item => item.m))];
+function marketCount(market) { return market === '全部' ? ITEMS.length : ITEMS.filter(item => item.m === market).length; }
+function getFilteredItems() {
+  const query = state.query.trim().toLowerCase();
+  return ITEMS.filter(item => {
+    const inMarket = state.market === '全部' || item.m === state.market;
+    const haystack = `${item.t} ${item.n} ${item.d} ${item.s} ${item.m}`.toLowerCase();
+    return inMarket && (!query || haystack.includes(query));
+  });
+}
+function stockCard(item, ranked = false) {
+  const quote = quoteOf(item);
+  return `<button class="stock-card" type="button" data-ticker="${esc(item.t)}" aria-label="查看 ${esc(item.n)} ${esc(item.t)} 的个股新闻">
+    <span class="card-top"><span class="ticker">${esc(item.t)}</span><span class="card-arrow" aria-hidden="true">↗</span></span>
+    <span class="stock-name" title="${esc(item.n)} · ${esc(item.s)}">${esc(item.n)}${ranked ? ' · ' + esc(item.s) : ''}</span>
+    <span class="card-bottom"><span class="price">${fmtP(quote.p)}</span><span class="change ${changeClass(quote.c)}">${changeText(quote.c)}</span></span>
+  </button>`;
+}
+function renderMarketFilter() {
+  $('marketFilter').innerHTML = markets.map(market => `<button class="market-button ${state.market === market ? 'active' : ''}" type="button" data-market="${esc(market)}" aria-pressed="${state.market === market}">${esc(market)}<span>${marketCount(market)}</span></button>`).join('');
+}
+function renderStats(list) {
+  const quotes = list.map(quoteOf);
+  $('statTotal').textContent = list.length;
+  $('statUp').textContent = quotes.filter(quote => quote.c > 0).length;
+  $('statDown').textContent = quotes.filter(quote => quote.c < 0).length;
+  $('statSectors').textContent = new Set(list.map(item => `${item.m}|${item.s}`)).size;
+}
+function renderCatalog(list) {
+  const marketGroups = new Map();
+  list.forEach(item => {
+    if (!marketGroups.has(item.m)) marketGroups.set(item.m, new Map());
+    const sectors = marketGroups.get(item.m);
+    if (!sectors.has(item.s)) sectors.set(item.s, []);
+    sectors.get(item.s).push(item);
+  });
+  $('catalogView').innerHTML = [...marketGroups.entries()].map(([market,sectors]) => {
+    const count = [...sectors.values()].reduce((sum,rows) => sum + rows.length,0);
+    return `<section class="market-group" aria-labelledby="market-${esc(market)}">
+      <div class="market-heading"><h2 id="market-${esc(market)}">${esc(market)}</h2><span class="heading-count">${count} 个标的</span></div>
+      ${[...sectors.entries()].map(([sector,rows]) => `<div class="sector-group">
+        <div class="sector-heading"><h3>${esc(sector)}</h3><span class="heading-count">${rows.length}</span></div>
+        <div class="stock-grid">${rows.map(item => stockCard(item)).join('')}</div>
+      </div>`).join('')}
+    </section>`;
+  }).join('');
+}
+function renderRank(list) {
+  const sorted = list.slice().sort((a,b) => {
+    const ac = quoteOf(a).c, bc = quoteOf(b).c;
+    if (ac === null && bc === null) return a.t.localeCompare(b.t);
+    if (ac === null) return 1;
+    if (bc === null) return -1;
+    return state.rankDesc ? bc - ac : ac - bc;
+  });
+  $('rankGrid').innerHTML = sorted.map(item => stockCard(item,true)).join('');
+}
+function render() {
+  const list = getFilteredItems();
+  const isRank = state.view === 'rank';
+  $('pageTitle').textContent = isRank ? '24h 涨跌榜' : (state.market === '全部' ? '股票合约目录' : `${state.market}合约目录`);
+  $('catalogView').hidden = isRank;
+  $('rankView').hidden = !isRank;
+  $('rankControls').hidden = !isRank;
+  $('emptyState').hidden = list.length > 0;
+  $('catalogView').hidden = isRank || list.length === 0;
+  $('rankView').hidden = !isRank || list.length === 0;
+  const sectorCount = new Set(list.map(item => `${item.m}|${item.s}`)).size;
+  $('resultSummary').textContent = `显示 ${list.length} 个标的 · ${sectorCount} 个板块${state.query ? ` · 搜索“${state.query}”` : ''}`;
+  document.querySelectorAll('[data-view]').forEach(button => {
+    const active = button.dataset.view === state.view;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  $('rankUp').classList.toggle('active',state.rankDesc);
+  $('rankDown').classList.toggle('active',!state.rankDesc);
+  $('rankUp').setAttribute('aria-pressed',String(state.rankDesc));
+  $('rankDown').setAttribute('aria-pressed',String(!state.rankDesc));
+  renderMarketFilter();
+  renderStats(list);
+  if (isRank) renderRank(list); else renderCatalog(list);
+}
+
+/* 与 Binance.html 相同的 REST 多源：HTTP 直连优先，网页镜像走 /c WebSocket 隧道。
+   所有候选共用粘性轮换；币安官方 API 固定在末位。 */
+const REST_BASES = [
+  "https://www.icnguxncf.com",
+  "wss://www.noqwzzzfm.com/c",
+  "wss://www.usnbweb.cc/c",
+  "wss://www.usnbweb.co/c",
+  "wss://www.usnbweb.com/c",
+  "https://fapi.binance.com"
+];
+let restBaseIdx = 0;
+let restThrottleUntil = 0;   // 任一源限流后暂停全部源 60s，避免继续请求维持封禁
+function tunnelFapi(base, path){
+  return new Promise((resolve, reject)=>{
+    const rid = globalThis.crypto && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    const ws = new WebSocket(base + "?cid=" + encodeURIComponent(rid) + "&bch=3&stream=1");
+    ws.binaryType = "arraybuffer";
+    let settled = false;
+    const finish = (fn, value)=>{
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+      try { ws.close(); } catch(_){}
+      fn(value);
+    };
+    const fail = e=>finish(reject, e instanceof Error ? e : new Error(String(e)));
+    const timer = setTimeout(()=>fail(new Error("tunnel timeout")), 8000);
+    const accept = async (status, bytes, compressed)=>{
+      if (status === 418 || status === 429){
+        restThrottleUntil = Date.now() + 60000;
+        finish(resolve, {__ban:true});
+        return;
+      }
+      if (status < 200 || status >= 300) throw new Error("tunnel HTTP " + status);
+      if (compressed){
+        if (!globalThis.DecompressionStream) throw new Error("DecompressionStream unavailable");
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+      }
+      const j = JSON.parse(new TextDecoder().decode(bytes));
+      if (j && (j.code === -1003 || /too many requests|banned/i.test(String(j.msg || "")))){
+        restThrottleUntil = Date.now() + 60000;
+        finish(resolve, {__ban:true});
+        return;
+      }
+      finish(resolve, j);
+    };
+    ws.onopen = ()=>{
+      const reqPath = path + (path.includes("?") ? "&" : "?") + "_t=" + Date.now();
+      const head = new TextEncoder().encode(JSON.stringify({
+        id: rid,
+        method: "GET",
+        path: reqPath,
+        host: "www",
+        headers: {
+          accept: "application/json",
+          "accept-language": "zh-CN,zh;q=0.9,en;q=0.8",
+          referer: "https://" + new URL(base).hostname + reqPath,
+          "sec-fetch-mode": "cors",
+          "sec-fetch-site": "same-origin"
+        },
+        followRedirects: true
+      }));
+      const frame = new Uint8Array(4 + head.length);
+      new DataView(frame.buffer).setUint32(0, head.length);
+      frame.set(head, 4);
+      ws.send(frame);
+    };
+    ws.onerror = ()=>fail(new Error("tunnel connect failed"));
+    ws.onclose = ()=>fail(new Error("tunnel closed"));
+    ws.onmessage = async ev=>{
+      if (settled) return;
+      try{
+        let h, bytes;
+        if (typeof ev.data === "string"){
+          const m = JSON.parse(ev.data);
+          if (m.id !== rid) return;   // sw_version / cdn-domains 等控制消息
+          const bin = atob(m.body || "");
+          bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          h = m;
+        } else {
+          const buf = ev.data instanceof ArrayBuffer ? ev.data : await ev.data.arrayBuffer();
+          if (buf.byteLength < 4) return;
+          const headLen = new DataView(buf).getUint32(0);
+          if (!headLen || 4 + headLen > buf.byteLength) return;
+          h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, headLen)));
+          if (h.type || h.id !== rid) return;
+          if (h.frame) throw new Error("unexpected tunnel frame: " + h.frame);
+          bytes = new Uint8Array(buf, 4 + headLen);
+        }
+        await accept(h.status, bytes, !!h.compressed);
+      }catch(e){ fail(e); }
+    };
+  });
+}
+async function fapi(path){
+  if (Date.now() < restThrottleUntil) return null;
+  const tryOnce = async (base)=>{
+    if (base.startsWith("wss://")) return tunnelFapi(base, path);
+    const ctl = new AbortController();
+    const tm = setTimeout(()=>ctl.abort(), 8000);
+    try{
+      const r = await fetch(base + path + (path.includes("?") ? "&" : "?") + "_t=" + Date.now(), {cache:"no-store", signal: ctl.signal});
+      if (r.status === 418 || r.status === 429){ restThrottleUntil = Date.now() + 60000; return {__ban:true}; }
+      const j = await r.json();
+      if (j && (j.code === -1003 || /too many requests|banned/i.test(String(j.msg || "")))){ restThrottleUntil = Date.now() + 60000; return {__ban:true}; }
+      return j;
+    } finally { clearTimeout(tm); }
+  };
+  const n = REST_BASES.length;
+  for (let k = 0; k < n; k++){
+    const i = (restBaseIdx + k) % n;
+    try{
+      const j = await tryOnce(REST_BASES[i]);
+      if (j && j.__ban) return null;
+      if (j !== null && j !== undefined){ restBaseIdx = i; return j; }
+    }catch(_){}
+  }
+  return null;
+}
+async function fetchQuoteRows() {
+  const rows = await fapi("/fapi/v1/ticker/24hr");
+  if (!Array.isArray(rows) || !rows.length) throw new Error('全部行情连接源不可用或行情响应格式异常');
+  return {rows,base:REST_BASES[restBaseIdx]};
+}
+async function refreshLive(manual = false) {
+  const button = $('refreshButton');
+  const status = $('liveState');
+  button.disabled = true;
+  button.setAttribute('aria-busy','true');
+  status.textContent = '正在刷新行情';
+  try {
+    const {rows,base} = await fetchQuoteRows();
+    const next = {};
+    rows.forEach(row => {
+      if (row && row.symbol) next[row.symbol] = [row.lastPrice,row.priceChangePercent];
+    });
+    const matched = ITEMS.filter(item => quoteFromMap(next,item.t)).length;
+    if (!matched) throw new Error('行情成功返回，但未匹配到目录标的');
+    LIVE = next;
+    status.textContent = `实时 ${new Date().toLocaleTimeString('zh-CN',{hour12:false})} · ${matched}/${ITEMS.length}`;
+    status.title = `当前连接源：${base}`;
+    button.title = `当前连接源：${base}；点击刷新`;
+    render();
+    return true;
+  } catch (error) {
+    status.textContent = LIVE ? '刷新失败 · 沿用上次行情' : (manual ? '刷新失败 · 沿用快照' : '行情快照 · 实时未连通');
+    console.warn('[行情刷新]',error.message);
+    return false;
+  } finally {
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+  }
+}
+
+const NEWS_ALIASES = {
+  AAPL:['Apple','iPhone'], AMZN:['Amazon','AWS'], GOOG:['Google','YouTube'], GOOGL:['Google','YouTube'],
+  META:['Facebook','Instagram','WhatsApp'], MSFT:['Microsoft','Windows','Azure'], NVDA:['NVIDIA','黄仁勋'],
+  TSLA:['Tesla'], NFLX:['Netflix'], AMD:['Advanced Micro Devices'], INTC:['Intel'], AVGO:['Broadcom'],
+  ORCL:['Oracle'], CRM:['Salesforce'], ADBE:['Adobe'], PYPL:['PayPal'], COIN:['Coinbase'],
+  MSTR:['MicroStrategy','Strategy'], PLTR:['Palantir'], HOOD:['Robinhood'], BABA:['Alibaba','阿里巴巴'],
+  JD:['京东'], PDD:['拼多多'], NIO:['蔚来'], XPEV:['小鹏汽车'], LI:['理想汽车']
+};
+const NEWS_STOP_WORDS = new Set(['公司','集团','控股','股份','美国','中国','全球','inc','corp','corporation','ltd','limited','class','adr','etf','plc','the','and','us','usa']);
+function buildNewsKeywords(item) {
+  const keywords = [];
+  const add = (value,caseSensitive = false) => {
+    const clean = String(value || '').trim();
+    if (clean.length < 2 || NEWS_STOP_WORDS.has(clean.toLowerCase())) return;
+    if (!keywords.some(keyword => keyword.value === clean)) keywords.push({value:clean,caseSensitive});
+  };
+  if (/^[A-Z0-9.]{3,}$/.test(item.t)) add(item.t,true);
+  String(item.n || '').split(/[\s()（）·,，/]+/).forEach(part => add(part.replace(/^[-.]+|[-.]+$/g,''),part === 'Meta'));
+  (NEWS_ALIASES[item.t] || []).forEach(alias => add(alias,alias === 'Meta'));
+  return keywords;
+}
+function matchNewsTitle(title,keywords) {
+  const text = String(title || '');
+  for (const keyword of keywords) {
+    const value = keyword.value;
+    if (/[A-Za-z]/.test(value)) {
+      const escaped = value.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      const flags = keyword.caseSensitive ? '' : 'i';
+      if (new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`,flags).test(text)) return value;
+    } else if (text.includes(value)) return value;
+  }
+  return null;
+}
+function newsSearchUrl(item) {
+  return `https://so.eastmoney.com/news/s?keyword=${encodeURIComponent(`${item.n} ${item.t}`)}`;
+}
+function renderNewsSkeleton() {
+  return `<div class="news-skeleton" aria-busy="true" aria-label="正在加载个股新闻">${'<div class="skeleton-row"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'.repeat(3)}</div>`;
+}
+let newsRequestId = 0;
+let activeJsonp = [];
+function cancelNewsRequests() {
+  newsRequestId += 1;
+  activeJsonp.forEach(request => request.cancel());
+  activeJsonp = [];
+}
+function fetchJsonp(url,timeout = 8000) {
+  let cancel = () => {};
+  const promise = new Promise((resolve,reject) => {
+    const callback = `__stockNews_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement('script');
+    let settled = false;
+    const timer = setTimeout(() => finish(new Error('新闻请求超时')),timeout);
+    function cleanup() {
+      clearTimeout(timer);
+      script.remove();
+      try { delete window[callback]; } catch { window[callback] = undefined; }
+    }
+    function finish(error,data) {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      if (error) reject(error); else resolve(data);
+    }
+    cancel = () => finish(new Error('新闻请求已取消'));
+    window[callback] = data => finish(null,data);
+    script.src = `${url}${url.includes('?') ? '&' : '?'}callback=${callback}&_=${Date.now()}`;
+    script.onerror = () => finish(new Error('新闻源连接失败'));
+    document.head.appendChild(script);
+  });
+  promise.cancel = () => cancel();
+  return promise;
+}
+function newsEmpty(item,title,description,showRetry = true) {
+  return `<div class="news-empty"><strong>${esc(title)}</strong><span>${esc(description)}</span></div>
+    <div class="news-actions">${showRetry ? '<button class="action-button primary" type="button" id="retryNews">重新加载</button>' : ''}<a class="action-button" href="${esc(newsSearchUrl(item))}" target="_blank" rel="noopener">在东财搜索 ${esc(item.n)}</a></div>`;
+}
+async function loadNews(item) {
+  cancelNewsRequests();
+  const requestId = newsRequestId;
+  const keywords = buildNewsKeywords(item);
+  $('newsHeading').textContent = `${item.t} 个股新闻`;
+  $('newsRule').textContent = `只显示标题明确提及 ${item.n}、${item.t} 或指定品牌词的报道。`;
+  $('newsActions').innerHTML = '';
+  if (!item.sid) {
+    $('newsContent').innerHTML = newsEmpty(item,'暂无个股资讯源','该标的属于商品、外汇、指数、盘前或暂未接入个股资讯的标的，不会用其他新闻替代。',false);
+    return;
+  }
+  $('newsContent').innerHTML = renderNewsSkeleton();
+  const requests = [1,2].map(page => {
+    const url = `https://np-listapi.eastmoney.com/comm/web/getListInfo?client=web&mTypeAndCode=${encodeURIComponent(item.sid)}&type=1&pageSize=40&pageIndex=${page}`;
+    return fetchJsonp(url);
+  });
+  activeJsonp = requests;
+  const results = await Promise.allSettled(requests);
+  if (requestId !== newsRequestId) return;
+  activeJsonp = [];
+  const rows = results.filter(result => result.status === 'fulfilled').flatMap(result => result.value?.data?.list || []);
+  const unique = [...new Map(rows.map(row => [row.Art_Code || row.Art_Url || row.Art_Title,row])).values()];
+  const direct = unique.map(row => ({row,match:matchNewsTitle(row.Art_Title,keywords)})).filter(entry => entry.match)
+    .sort((a,b) => String(b.row.Art_ShowTime || '').localeCompare(String(a.row.Art_ShowTime || '')));
+  if (!direct.length) {
+    const failed = results.every(result => result.status === 'rejected');
+    $('newsContent').innerHTML = newsEmpty(item,failed ? '新闻加载失败' : '未找到精准个股新闻',failed ? '网络或新闻源暂不可用，请稍后重试。' : `已检查 ${unique.length} 条候选报道，没有发现标题明确指向 ${item.n} 的内容。`);
+    return;
+  }
+  const visible = direct.slice(0,12);
+  $('newsContent').innerHTML = `<p class="news-rule">从 ${unique.length} 条候选中筛出 ${direct.length} 条，当前显示 ${visible.length} 条。</p><div class="news-list">${visible.map(({row,match}) => {
+    const url = safeUrl(row.Art_Url || row.Art_OriginUrl);
+    return `<a class="news-item" href="${esc(url)}" target="_blank" rel="noopener">
+      <span class="news-item-main"><span class="news-title">${esc(row.Art_Title || '无标题')}</span><span class="news-meta"><span class="news-match">匹配：${esc(match)}</span><span>${esc(String(row.Art_ShowTime || '时间未知').slice(0,16))}</span><span>东方财富</span></span></span><span class="news-arrow" aria-hidden="true">↗</span>
+    </a>`;
+  }).join('')}</div>`;
+  $('newsActions').innerHTML = `<a class="action-button" href="${esc(newsSearchUrl(item))}" target="_blank" rel="noopener">更多 ${esc(item.n)} 搜索结果</a>`;
+}
+
+let lastFocused = null;
+function openStock(ticker) {
+  const item = ITEMS.find(row => row.t === ticker);
+  if (!item) return;
+  lastFocused = document.activeElement;
+  const quote = quoteOf(item);
+  $('dialogTicker').textContent = item.t;
+  $('dialogCompany').textContent = item.n;
+  $('dialogMeta').textContent = `${item.m} · ${item.s}`;
+  $('dialogPrice').textContent = fmtP(quote.p);
+  $('dialogChange').textContent = `24h ${changeText(quote.c)}`;
+  $('dialogChange').className = `quote-change ${changeClass(quote.c)}`;
+  $('dialogDescription').textContent = item.d;
+  $('dialogBackdrop').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('stockDialog').scrollTop = 0;
+  $('stockDialog').focus();
+  loadNews(item);
+}
+function closeStock() {
+  if ($('dialogBackdrop').hidden) return;
+  cancelNewsRequests();
+  $('dialogBackdrop').hidden = true;
+  document.body.style.overflow = '';
+  if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
+}
+
+const themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+function currentTheme() { return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'; }
+function applyTheme(theme,persist = false) {
+  const next = theme === 'dark' ? 'dark' : 'light';
+  const dark = next === 'dark';
+  document.documentElement.dataset.theme = next;
+  if (persist) {
+    try { localStorage.setItem('stockCatalogTheme',next); } catch {}
+  }
+  $('themeToggle').setAttribute('aria-pressed',String(dark));
+  $('themeToggle').setAttribute('aria-label',dark ? '切换到白天模式' : '切换到黑夜模式');
+  $('themeToggle').title = dark ? '当前：黑夜模式，点击切换到白天' : '当前：白天模式，点击切换到黑夜';
+  $('themeLabel').textContent = dark ? '黑夜' : '白天';
+}
+$('themeToggle').addEventListener('click',() => applyTheme(currentTheme() === 'dark' ? 'light' : 'dark',true));
+const followSystemTheme = event => {
+  let saved = null;
+  try { saved = localStorage.getItem('stockCatalogTheme'); } catch {}
+  if (saved !== 'light' && saved !== 'dark') applyTheme(event.matches ? 'dark' : 'light');
+};
+if (themeMedia.addEventListener) themeMedia.addEventListener('change',followSystemTheme);
+else themeMedia.addListener(followSystemTheme);
+applyTheme(currentTheme());
+
+document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click',() => {
+  state.view = button.dataset.view;
+  render();
+}));
+$('marketFilter').addEventListener('click',event => {
+  const button = event.target.closest('[data-market]');
+  if (!button) return;
+  state.market = button.dataset.market;
+  render();
+});
+$('searchInput').addEventListener('input',event => {
+  state.query = event.target.value;
+  render();
+});
+$('rankUp').addEventListener('click',() => { state.rankDesc = true; render(); });
+$('rankDown').addEventListener('click',() => { state.rankDesc = false; render(); });
+$('refreshButton').addEventListener('click',() => refreshLive(true));
+$('mainContent').addEventListener('click',event => {
+  const card = event.target.closest('[data-ticker]');
+  if (card) openStock(card.dataset.ticker);
+});
+$('dialogClose').addEventListener('click',closeStock);
+$('dialogBackdrop').addEventListener('click',event => { if (event.target === $('dialogBackdrop')) closeStock(); });
+$('newsContent').addEventListener('click',event => {
+  if (event.target.closest('#retryNews')) {
+    const item = ITEMS.find(row => row.t === $('dialogTicker').textContent);
+    if (item) loadNews(item);
+  }
+});
+document.addEventListener('keydown',event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    $('searchInput').focus();
+    $('searchInput').select();
+  }
+  if (event.key === 'Escape') closeStock();
+  if (event.key === 'Tab' && !$('dialogBackdrop').hidden) {
+    const focusable = [...$('stockDialog').querySelectorAll('button,a[href],[tabindex]:not([tabindex="-1"])')].filter(element => !element.disabled);
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+  }
+});
+
+render();
+refreshLive(false);
+</script>
+</body>
+</html>
