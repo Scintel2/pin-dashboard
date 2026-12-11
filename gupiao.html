@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
 <script>
 (() => {
   let saved = null;
@@ -666,6 +667,7 @@ function fetchJsonp(url,timeout = 8000) {
     }
     cancel = () => finish(new Error('新闻请求已取消'));
     window[callback] = data => finish(null,data);
+    script.referrerPolicy = 'no-referrer';   // 东方财富会拦截 GitHub Pages Referer；仅新闻请求省略来源
     script.src = `${url}${url.includes('?') ? '&' : '?'}callback=${callback}&_=${Date.now()}`;
     script.onerror = () => finish(new Error('新闻源连接失败'));
     document.head.appendChild(script);
