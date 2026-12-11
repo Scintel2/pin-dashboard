@@ -128,7 +128,10 @@ h3 { font-size:14px; font-weight:600; }
 .empty-state strong { display:block; color:var(--text); font-size:16px; margin-bottom:6px; }
 .page-footer { margin-top:40px; padding-top:20px; border-top:1px solid var(--border); color:var(--muted); font-size:12px; line-height:1.8; }
 .dialog-backdrop { position:fixed; inset:0; z-index:100; background:var(--backdrop); display:flex; align-items:center; justify-content:center; padding:24px; }
-.dialog { width:min(780px,100%); max-height:90vh; overflow-y:auto; background:var(--surface); border-radius:12px; box-shadow:0 24px 70px var(--shadow); position:relative; }
+.dialog { width:min(780px,100%); max-height:90vh; overflow-y:auto; scrollbar-width:thin; scrollbar-color:transparent transparent; background:var(--surface); border-radius:12px; box-shadow:0 24px 70px var(--shadow); position:relative; }
+.dialog::-webkit-scrollbar { width:6px; height:6px; background:transparent; }
+.dialog::-webkit-scrollbar-track,.dialog::-webkit-scrollbar-thumb,.dialog::-webkit-scrollbar-corner { background:transparent; }
+.dialog::-webkit-scrollbar-button { display:none; }
 .dialog-close { position:absolute; top:18px; right:18px; z-index:2; width:34px; height:34px; border:1px solid var(--border); border-radius:var(--radius-control); background:var(--surface); color:var(--muted); cursor:pointer; font-size:22px; line-height:1; }
 .dialog-close:hover { color:var(--text); background:var(--raised); }
 .dialog-head { padding:26px 70px 24px 28px; border-bottom:1px solid var(--rule); }
@@ -310,11 +313,11 @@ h3 { font-size:14px; font-weight:600; }
       <p class="dialog-description" id="dialogDescription"></p>
     </div>
     <div class="news-section">
-      <div class="news-heading-row"><h3 id="newsHeading"></h3><span class="news-source">东方财富 · 个股资讯</span></div>
+      <div class="news-heading-row"><h3 id="newsHeading"></h3><span class="news-source">东方财富 · 个股 + 全站兜底</span></div>
       <p class="news-rule" id="newsRule"></p>
       <div id="newsContent" aria-live="polite"></div>
       <div class="news-actions" id="newsActions"></div>
-      <p class="dialog-note">筛选口径：仅保留标题明确提及当前公司、股票代码或指定品牌词的候选报道。正文未直接命中标题的关联资讯不会显示。</p>
+      <p class="dialog-note">筛选口径：仅保留标题明确提及当前公司、股票代码或指定品牌词的候选报道。无个股代码但名称明确的公司会检索全站新闻，仍按同一标题口径筛选。</p>
     </div>
   </section>
 </div>
@@ -607,7 +610,9 @@ const NEWS_ALIASES = {
   TSLA:['Tesla'], NFLX:['Netflix'], AMD:['Advanced Micro Devices'], INTC:['Intel'], AVGO:['Broadcom'],
   ORCL:['Oracle'], CRM:['Salesforce'], ADBE:['Adobe'], PYPL:['PayPal'], COIN:['Coinbase'],
   MSTR:['MicroStrategy','Strategy'], PLTR:['Palantir'], HOOD:['Robinhood'], BABA:['Alibaba','阿里巴巴'],
-  JD:['京东'], PDD:['拼多多'], NIO:['蔚来'], XPEV:['小鹏汽车'], LI:['理想汽车']
+  JD:['京东'], PDD:['拼多多'], NIO:['蔚来'], XPEV:['小鹏汽车'], LI:['理想汽车'],
+  CSOPSAMSUNG2L:['三星电子'], CSOPSKHYNIX2L:['SK海力士'], CXMT:['长鑫科技'],
+  UNITREE:['宇树'], MOONSHOT:['Kimi']
 };
 const NEWS_STOP_WORDS = new Set(['公司','集团','控股','股份','美国','中国','全球','inc','corp','corporation','ltd','limited','class','adr','etf','plc','the','and','us','usa']);
 function buildNewsKeywords(item) {
@@ -634,6 +639,35 @@ function matchNewsTitle(title,keywords) {
   }
   return null;
 }
+function cleanNewsTitle(value) {
+  return String(value || '').replace(/<\/?em\b[^>]*>/gi,'');
+}
+function newsSearchTerm(item) {
+  const name = String(item.n || '');
+  if (!name || name.includes('待核') || ['商品','外汇','指数'].includes(item.m)) return '';
+  return name.replace(/[（(][^)）]*[)）]/g,'').replace(/2倍$/,'').replace(/·[A-Z]$/,'').trim();
+}
+function searchNews(item) {
+  const keyword = newsSearchTerm(item);
+  if (!keyword) return null;
+  const param = {uid:'',keyword,type:['cmsArticleWebOld'],client:'web',clientType:'web',clientVersion:'curr',param:{cmsArticleWebOld:{searchScope:'default',sort:'default',pageIndex:1,pageSize:20,preTag:'<em>',postTag:'</em>'}}};
+  const url = `https://search-api-web.eastmoney.com/search/jsonp?param=${encodeURIComponent(JSON.stringify(param))}`;
+  return fetchJsonp(url,8000,'cb');
+}
+function normalizeSearchRows(data) {
+  if (Number(data?.code) !== 0) throw new Error('全站新闻搜索返回异常');
+  return (data.result?.cmsArticleWebOld || []).map(row => ({
+    Art_Code:row.url || row.code || cleanNewsTitle(row.title),
+    Art_Title:cleanNewsTitle(row.title),
+    Art_Url:row.url,
+    Art_OriginUrl:row.url,
+    Art_ShowTime:row.date || ''
+  }));
+}
+function matchingNews(rows,keywords) {
+  return rows.map(row => ({row,match:matchNewsTitle(cleanNewsTitle(row.Art_Title),keywords)})).filter(entry => entry.match)
+    .sort((a,b) => String(b.row.Art_ShowTime || '').localeCompare(String(a.row.Art_ShowTime || '')));
+}
 function newsSearchUrl(item) {
   return `https://so.eastmoney.com/news/s?keyword=${encodeURIComponent(`${item.n} ${item.t}`)}`;
 }
@@ -647,7 +681,7 @@ function cancelNewsRequests() {
   activeJsonp.forEach(request => request.cancel());
   activeJsonp = [];
 }
-function fetchJsonp(url,timeout = 8000) {
+function fetchJsonp(url,timeout = 8000,callbackParam = 'callback') {
   let cancel = () => {};
   const promise = new Promise((resolve,reject) => {
     const callback = `__stockNews_${Date.now()}_${Math.random().toString(36).slice(2)}`;
@@ -668,7 +702,7 @@ function fetchJsonp(url,timeout = 8000) {
     cancel = () => finish(new Error('新闻请求已取消'));
     window[callback] = data => finish(null,data);
     script.referrerPolicy = 'no-referrer';   // 东方财富会拦截 GitHub Pages Referer；仅新闻请求省略来源
-    script.src = `${url}${url.includes('?') ? '&' : '?'}callback=${callback}&_=${Date.now()}`;
+    script.src = `${url}${url.includes('?') ? '&' : '?'}${callbackParam}=${callback}&_=${Date.now()}`;
     script.onerror = () => finish(new Error('新闻源连接失败'));
     document.head.appendChild(script);
   });
@@ -683,36 +717,57 @@ async function loadNews(item) {
   cancelNewsRequests();
   const requestId = newsRequestId;
   const keywords = buildNewsKeywords(item);
+  const searchTerm = newsSearchTerm(item);
   $('newsHeading').textContent = `${item.t} 个股新闻`;
-  $('newsRule').textContent = `只显示标题明确提及 ${item.n}、${item.t} 或指定品牌词的报道。`;
+  $('newsRule').textContent = `只显示标题明确提及 ${item.n}、${item.t} 或指定品牌词的报道${!item.sid && searchTerm ? '；无个股代码，已启用全站新闻兜底。' : '。'}`;
   $('newsActions').innerHTML = '';
-  if (!item.sid) {
-    $('newsContent').innerHTML = newsEmpty(item,'暂无个股资讯源','该标的属于商品、外汇、指数、盘前或暂未接入个股资讯的标的，不会用其他新闻替代。',false);
+  if (!item.sid && !searchTerm) {
+    $('newsContent').innerHTML = newsEmpty(item,'暂无个股资讯源','该标的属于商品、外汇、指数或名称待核的标的，不会用其他新闻替代。',false);
     return;
   }
   $('newsContent').innerHTML = renderNewsSkeleton();
-  const requests = [1,2].map(page => {
+  const requests = item.sid ? [1,2].map(page => {
     const url = `https://np-listapi.eastmoney.com/comm/web/getListInfo?client=web&mTypeAndCode=${encodeURIComponent(item.sid)}&type=1&pageSize=40&pageIndex=${page}`;
     return fetchJsonp(url);
-  });
+  }) : [];
   activeJsonp = requests;
   const results = await Promise.allSettled(requests);
   if (requestId !== newsRequestId) return;
   activeJsonp = [];
   const rows = results.filter(result => result.status === 'fulfilled').flatMap(result => result.value?.data?.list || []);
-  const unique = [...new Map(rows.map(row => [row.Art_Code || row.Art_Url || row.Art_Title,row])).values()];
-  const direct = unique.map(row => ({row,match:matchNewsTitle(row.Art_Title,keywords)})).filter(entry => entry.match)
-    .sort((a,b) => String(b.row.Art_ShowTime || '').localeCompare(String(a.row.Art_ShowTime || '')));
+  let unique = [...new Map(rows.map(row => [row.Art_Code || row.Art_Url || row.Art_Title,row])).values()];
+  let direct = matchingNews(unique,keywords);
+  let searchAttempted = false;
+  let searchFailed = false;
+  if (!direct.length && !item.sid && searchTerm) {
+    searchAttempted = true;
+    const request = searchNews(item);
+    activeJsonp = [request];
+    try {
+      const data = await request;
+      if (requestId !== newsRequestId) return;
+      unique = [...new Map([...unique,...normalizeSearchRows(data)].map(row => [row.Art_Code || row.Art_Url || row.Art_Title,row])).values()];
+      direct = matchingNews(unique,keywords);
+    } catch (error) {
+      if (requestId !== newsRequestId) return;
+      searchFailed = true;
+      console.warn('[全站新闻搜索]',error.message);
+    } finally {
+      if (requestId === newsRequestId) activeJsonp = [];
+    }
+  }
   if (!direct.length) {
-    const failed = results.every(result => result.status === 'rejected');
-    $('newsContent').innerHTML = newsEmpty(item,failed ? '新闻加载失败' : '未找到精准个股新闻',failed ? '网络或新闻源暂不可用，请稍后重试。' : `已检查 ${unique.length} 条候选报道，没有发现标题明确指向 ${item.n} 的内容。`);
+    const sourceReady = results.some(result => result.status === 'fulfilled') || (searchAttempted && !searchFailed);
+    const description = !sourceReady ? '网络或新闻源暂不可用，请稍后重试。' : `已检查 ${unique.length} 条候选报道，没有发现标题明确指向 ${item.n} 的内容${searchFailed ? '；全站搜索本次不可用' : ''}。`;
+    $('newsContent').innerHTML = newsEmpty(item,sourceReady ? '未找到精准个股新闻' : '新闻加载失败',description);
     return;
   }
   const visible = direct.slice(0,12);
-  $('newsContent').innerHTML = `<p class="news-rule">从 ${unique.length} 条候选中筛出 ${direct.length} 条，当前显示 ${visible.length} 条。</p><div class="news-list">${visible.map(({row,match}) => {
+  const sourceNote = searchAttempted ? ' 未配置个股代码，已使用全站搜索。' : '';
+  $('newsContent').innerHTML = `<p class="news-rule">从 ${unique.length} 条候选中筛出 ${direct.length} 条，当前显示 ${visible.length} 条。${sourceNote}</p><div class="news-list">${visible.map(({row,match}) => {
     const url = safeUrl(row.Art_Url || row.Art_OriginUrl);
     return `<a class="news-item" href="${esc(url)}" target="_blank" rel="noopener">
-      <span class="news-item-main"><span class="news-title">${esc(row.Art_Title || '无标题')}</span><span class="news-meta"><span class="news-match">匹配：${esc(match)}</span><span>${esc(String(row.Art_ShowTime || '时间未知').slice(0,16))}</span><span>东方财富</span></span></span><span class="news-arrow" aria-hidden="true">↗</span>
+      <span class="news-item-main"><span class="news-title">${esc(cleanNewsTitle(row.Art_Title) || '无标题')}</span><span class="news-meta"><span class="news-match">匹配：${esc(match)}</span><span>${esc(String(row.Art_ShowTime || '时间未知').slice(0,16))}</span><span>东方财富</span></span></span><span class="news-arrow" aria-hidden="true">↗</span>
     </a>`;
   }).join('')}</div>`;
   $('newsActions').innerHTML = `<a class="action-button" href="${esc(newsSearchUrl(item))}" target="_blank" rel="noopener">更多 ${esc(item.n)} 搜索结果</a>`;
