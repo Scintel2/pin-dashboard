@@ -1283,7 +1283,7 @@ async function sendFeishu(items){
     const pct = parseFloat(it.priceChange);
     const up = isFinite(pct) ? pct >= 0 : true;
     const icon = up ? "🚀" : "😭";
-    const col  = up ? "red" : "green";   // 与网页一致：红涨绿跌
+    const col  = up ? "green" : "red";   // 飞书卡片用币圈惯例：绿涨红跌（与网页红涨绿跌相反）
     const tag  = up ? "5m飙升" : "5m跳水";
     const t = tsFmt(it.createTimestamp || Date.now());
     const px = fmtPrice(it._moverPrice);   // 异动时刻的真实价格
@@ -1319,12 +1319,13 @@ async function sendFeishu(items){
   const f0 = show[0];
   const f0p = parseFloat(f0.priceChange);
   const f0pct = isFinite(f0p) ? (f0p>=0?"+":"") + (f0p*100).toFixed(2) + "%" : "—";
+  const f0up = isFinite(f0p) ? f0p >= 0 : true;
   const headerTitle = (items.length === 1)
     ? `🚨 ${f0.symbol}永续 ${f0pct}`
     : `🚨 ${f0.symbol}永续 ${f0pct} 等${items.length}条`;
   const card = {
     schema: "2.0",
-    header: {template: "orange", title: {tag: "plain_text", content: headerTitle}},
+    header: {template: f0up ? "green" : "carmine", title: {tag: "plain_text", content: headerTitle}},
     body: {elements}
   };
   /* ★审查#4(拍板收口): 直发改 postCard 进串行队列——5M异动与强插针两路统一收口,
