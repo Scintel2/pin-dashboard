@@ -16,7 +16,7 @@
 })();
 </script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2317191c' d='M16 2 21 7 16 12 11 7ZM7 11 12 16 7 21 2 16ZM25 11 30 16 25 21 20 16ZM16 20 21 25 16 30 11 25Z'/%3E%3C/svg%3E">
-<title>股票合约目录 · 板块、行情与个股新闻</title>
+<title>股票合约目录 · 板块、行情、个股与宏观新闻</title>
 <style>
 :root {
   color-scheme:light;
@@ -149,7 +149,7 @@ h3 { font-size:14px; font-weight:600; }
 .news-source { color:var(--muted); font-size:12px; white-space:nowrap; padding-top:2px; }
 .news-rule { color:var(--muted); font-size:12px; line-height:1.7; margin-top:6px; }
 .news-list { margin-top:16px; border-top:1px solid var(--rule); }
-.news-item { display:flex; align-items:flex-start; gap:16px; padding:16px 4px; border-bottom:1px solid var(--rule); text-decoration:none; }
+.news-item { width:100%; display:flex; align-items:flex-start; gap:16px; padding:16px 4px; border:0; border-bottom:1px solid var(--rule); background:transparent; color:inherit; text-align:left; cursor:pointer; font:inherit; }
 .news-item:hover { background:var(--raised); }
 .news-item-main { min-width:0; flex:1; }
 .news-title { font-size:14px; line-height:1.65; font-weight:550; }
@@ -230,6 +230,71 @@ h3 { font-size:14px; font-weight:600; }
   .action-button { min-height:44px; }
   .page-footer { margin-bottom:8px; }
 }
+.macro-view { margin-top:4px; }
+.macro-panel { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-card); overflow:hidden; }
+.macro-top { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:24px 28px 20px; }
+.macro-heading { font-size:20px; }
+.macro-subtitle { color:var(--muted); margin-top:7px; max-width:760px; line-height:1.75; }
+.macro-refresh { flex:none; }
+.macro-tabs { display:flex; gap:8px; padding:0 28px 18px; overflow-x:auto; }
+.macro-tab { height:34px; flex:none; padding:0 13px; border:1px solid var(--border); border-radius:var(--radius-control); background:var(--surface); color:var(--muted); cursor:pointer; }
+.macro-tab:hover { color:var(--text); border-color:var(--control); }
+.macro-tab.active { color:var(--text); background:var(--active); border-color:var(--active); font-weight:600; }
+.macro-status { padding:11px 28px; border-top:1px solid var(--rule); border-bottom:1px solid var(--rule); color:var(--muted); background:var(--raised); font-size:12px; }
+.macro-list { padding:0 28px; }
+.macro-item { width:100%; display:flex; align-items:flex-start; gap:18px; padding:19px 4px; border:0; border-bottom:1px solid var(--rule); background:transparent; color:inherit; text-align:left; cursor:pointer; font:inherit; }
+.macro-item:last-child { border-bottom:0; }
+.macro-item:hover { background:var(--raised); }
+.macro-item-main { min-width:0; flex:1; }
+.macro-news-title { display:block; font-size:15px; line-height:1.65; font-weight:600; }
+.macro-item.featured .macro-news-title { font-size:19px; line-height:1.5; }
+.macro-item:hover .macro-news-title { text-decoration:underline; text-underline-offset:3px; }
+.macro-summary { color:var(--muted); margin-top:7px; line-height:1.75; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.macro-item.featured .macro-summary { -webkit-line-clamp:3; }
+.macro-meta { display:flex; flex-wrap:wrap; gap:6px 12px; color:var(--muted); font-size:12px; margin-top:9px; }
+.macro-category { color:var(--text); font-weight:550; }
+.macro-arrow { color:var(--muted); padding-top:3px; }
+.macro-empty { padding:38px 28px; text-align:center; color:var(--muted); }
+.macro-empty strong { display:block; color:var(--text); font-size:16px; margin-bottom:7px; }
+.macro-empty .action-button { margin-top:16px; }
+.macro-skeleton { padding:0 28px 12px; }
+@media (max-width:640px) {
+  .macro-top { padding:20px; gap:12px; }
+  .macro-heading { font-size:18px; }
+  .macro-subtitle { font-size:13px; }
+  .macro-tabs { padding:0 20px 16px; }
+  .macro-tab { height:40px; }
+  .macro-status { padding:10px 20px; }
+  .macro-list { padding:0 20px; }
+  .macro-item { padding:17px 0; gap:10px; }
+  .macro-item.featured .macro-news-title { font-size:17px; }
+  .macro-summary { -webkit-line-clamp:2; }
+  .macro-skeleton { padding:0 20px 12px; }
+}
+.article-backdrop { z-index:160; }
+.article-dialog { width:min(860px,100%); }
+.article-head { padding:28px 72px 22px 30px; border-bottom:1px solid var(--rule); }
+.article-kicker { color:var(--muted); font-size:12px; margin-bottom:9px; }
+.article-title { font-size:24px; line-height:1.5; }
+.article-source { color:var(--muted); font-size:13px; margin-top:10px; }
+.article-content { padding:26px 30px 30px; font-size:15px; line-height:1.95; overflow-wrap:anywhere; }
+.article-content p { margin:0 0 16px; }
+.article-content p:last-child { margin-bottom:0; }
+.article-content h2,.article-content h3,.article-content h4 { margin:24px 0 12px; }
+.article-content ul,.article-content ol { margin:0 0 16px 24px; }
+.article-content table { width:100%; border-collapse:collapse; margin:16px 0; }
+.article-content td,.article-content th { border:1px solid var(--border); padding:8px; text-align:left; }
+.article-error { padding:24px; background:var(--raised); border-radius:var(--radius-card); color:var(--muted); }
+.article-error strong { display:block; color:var(--text); margin-bottom:10px; }
+.article-error .action-button { margin-top:16px; }
+.article-source-note { margin:20px 30px 26px; color:var(--muted); font-size:12px; }
+.article-skeleton { padding:0 4px; }
+@media (max-width:640px) {
+  .article-head { padding:24px 60px 18px 20px; }
+  .article-title { font-size:20px; }
+  .article-content { padding:22px 20px 26px; font-size:14px; }
+  .article-source-note { margin:16px 20px 22px; }
+}
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; }
 }
@@ -250,13 +315,17 @@ h3 { font-size:14px; font-weight:600; }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19V3"/></svg>
         <span class="rail-label">排行</span>
       </button>
+      <button class="rail-button" type="button" data-view="news" aria-label="美股与宏观新闻" aria-pressed="false" title="美股与宏观新闻">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        <span class="rail-label">新闻</span>
+      </button>
     </nav>
   </aside>
   <div class="workspace">
     <header class="topbar">
       <div class="topbar-inner">
         <div class="wordmark">币安 <span>/ 股票合约</span></div>
-        <div class="search-wrap">
+        <div class="search-wrap" id="searchWrap">
           <label class="search-box" for="searchInput">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
             <input id="searchInput" type="search" autocomplete="off" placeholder="搜索代码、公司、业务或板块" aria-label="搜索股票合约">
@@ -278,18 +347,18 @@ h3 { font-size:14px; font-weight:600; }
       <div class="page-head">
         <div>
           <h1 id="pageTitle">股票合约目录</h1>
-          <p class="page-subtitle">查找非加密标的、比较 24h 涨跌，点击卡片只查看当前股票的精准新闻。股票代币为永续合约衍生品，并非直接持股。</p>
+          <p class="page-subtitle" id="pageSubtitle">查找非加密标的、比较 24h 涨跌，点击卡片只查看当前股票的精准新闻。股票代币为永续合约衍生品，并非直接持股。</p>
         </div>
-        <div class="freshness"><strong id="liveState">行情快照</strong><span>快照时间 2026-12-10 02:53</span></div>
+        <div class="freshness" id="quoteFreshness"><strong id="liveState">行情快照</strong><span>快照时间 2026-12-10 02:53</span></div>
       </div>
-      <div class="stats" aria-label="当前筛选概览">
+      <div class="stats" id="statsOverview" aria-label="当前筛选概览">
         <div class="stat"><span class="stat-label">当前标的</span><strong class="stat-value" id="statTotal">0</strong></div>
         <div class="stat"><span class="stat-label">24h 上涨</span><strong class="stat-value positive" id="statUp">0</strong></div>
         <div class="stat"><span class="stat-label">24h 下跌</span><strong class="stat-value negative" id="statDown">0</strong></div>
         <div class="stat"><span class="stat-label">覆盖板块</span><strong class="stat-value" id="statSectors">0</strong></div>
       </div>
       <nav class="market-filter" id="marketFilter" aria-label="按市场筛选"></nav>
-      <div class="list-toolbar">
+      <div class="list-toolbar" id="listToolbar">
         <p class="result-summary" id="resultSummary" aria-live="polite"></p>
         <div class="rank-controls" id="rankControls" hidden>
           <button class="sort-button active" id="rankUp" type="button" aria-pressed="true">涨幅优先</button>
@@ -298,8 +367,24 @@ h3 { font-size:14px; font-weight:600; }
       </div>
       <div id="catalogView"></div>
       <div id="rankView" hidden><div class="stock-grid" id="rankGrid"></div></div>
+      <div class="macro-view" id="newsView" hidden>
+        <section class="macro-panel" aria-labelledby="macroHeading">
+          <div class="macro-top">
+            <div><h2 class="macro-heading" id="macroHeading">美股与宏观头条</h2><p class="macro-subtitle">东方财富美股频道为主，补充7×24宏观快讯；点击标题在当前页面阅读全文，不再跳转东财。</p></div>
+            <button class="action-button macro-refresh" id="refreshMacro" type="button">刷新新闻</button>
+          </div>
+          <nav class="macro-tabs" id="macroFilter" aria-label="宏观新闻分类">
+            <button class="macro-tab active" type="button" data-macro="all" aria-pressed="true">全部</button>
+            <button class="macro-tab" type="button" data-macro="us" aria-pressed="false">美股头条</button>
+            <button class="macro-tab" type="button" data-macro="macro" aria-pressed="false">宏观与政策</button>
+            <button class="macro-tab" type="button" data-macro="global" aria-pressed="false">国际市场</button>
+          </nav>
+          <div class="macro-status" id="macroStatus" aria-live="polite">进入新闻区后自动加载</div>
+          <div id="macroContent"></div>
+        </section>
+      </div>
       <div class="empty-state" id="emptyState" hidden><strong>没有匹配的标的</strong><span>试试股票代码、公司名称，或清空搜索条件。</span></div>
-      <footer class="page-footer">行情来自币安，按 Binance.html 的连接源顺序自动轮换；全部源不可用时沿用页面快照。新闻来自东方财富个股资讯，采用严格标题匹配，不再混入行业或泛财经报道；未找到时会明确显示空状态。<br>分类依据币安 underlyingType；七巨头为 Mag7。页面信息仅供查询，不构成投资建议。</footer>
+      <footer class="page-footer">行情来自币安，按 Binance.html 的连接源顺序自动轮换；全部源不可用时沿用页面快照。个股新闻优先采用东方财富对应证券ID的个股关联列表，列表为空时按公司名、代码和指定别名检索全站；独立新闻区汇总东财美股频道与7×24宏观快讯。新闻正文均在当前页面内阅读。<br>分类依据币安 underlyingType；七巨头为 Mag7。页面信息仅供查询，不构成投资建议。</footer>
     </main>
   </div>
 </div>
@@ -313,12 +398,24 @@ h3 { font-size:14px; font-weight:600; }
       <p class="dialog-description" id="dialogDescription"></p>
     </div>
     <div class="news-section">
-      <div class="news-heading-row"><h3 id="newsHeading"></h3><span class="news-source">东方财富 · 个股 + 全站兜底</span></div>
+      <div class="news-heading-row"><h3 id="newsHeading"></h3><span class="news-source">东方财富 · 个股列表 + 全站兜底</span></div>
       <p class="news-rule" id="newsRule"></p>
       <div id="newsContent" aria-live="polite"></div>
       <div class="news-actions" id="newsActions"></div>
-      <p class="dialog-note">筛选口径：仅保留标题明确提及当前公司、股票代码或指定品牌词的候选报道。无个股代码但名称明确的公司会检索全站新闻，仍按同一标题口径筛选。</p>
+      <p class="dialog-note">东财个股列表由证券ID直接关联，全站兜底只保留明确对应报道。点击新闻在当前页面阅读正文，外部链接已移除。</p>
     </div>
+  </section>
+</div>
+<div class="dialog-backdrop article-backdrop" id="articleBackdrop" hidden>
+  <section class="dialog article-dialog" id="articleDialog" role="dialog" aria-modal="true" aria-labelledby="articleTitle" tabindex="-1">
+    <button class="dialog-close" id="articleClose" type="button" aria-label="关闭正文阅读">×</button>
+    <div class="article-head">
+      <p class="article-kicker">页内阅读 · 东方财富正文</p>
+      <h2 class="article-title" id="articleTitle"></h2>
+      <p class="article-source" id="articleMeta"></p>
+    </div>
+    <div class="article-content" id="articleContent" aria-live="polite"></div>
+    <p class="article-source-note">正文由东方财富接口提供，已移除正文中的站外链接；正文读取失败时会保留已有摘要。</p>
   </section>
 </div>
 <script>
@@ -361,7 +458,7 @@ function safeUrl(value) {
   } catch { return '#'; }
 }
 
-const state = { view:'catalog', market:'全部', query:'', rankDesc:true };
+const state = { view:'catalog', market:'全部', query:'', rankDesc:true, macro:'all' };
 const markets = ['全部', ...new Set(ITEMS.map(item => item.m))];
 function marketCount(market) { return market === '全部' ? ITEMS.length : ITEMS.filter(item => item.m === market).length; }
 function getFilteredItems() {
@@ -420,15 +517,23 @@ function renderRank(list) {
   $('rankGrid').innerHTML = sorted.map(item => stockCard(item,true)).join('');
 }
 function render() {
-  const list = getFilteredItems();
+  const isNews = state.view === 'news';
+  const list = isNews ? [] : getFilteredItems();
   const isRank = state.view === 'rank';
-  $('pageTitle').textContent = isRank ? '24h 涨跌榜' : (state.market === '全部' ? '股票合约目录' : `${state.market}合约目录`);
-  $('catalogView').hidden = isRank;
-  $('rankView').hidden = !isRank;
+  $('pageTitle').textContent = isNews ? '美股与宏观新闻' : (isRank ? '24h 涨跌榜' : (state.market === '全部' ? '股票合约目录' : `${state.market}合约目录`));
+  $('pageSubtitle').textContent = isNews
+    ? '独立汇总美股头条、美联储与美国经济、全球市场等重要新闻；点击标题可查看东方财富原文。'
+    : '查找非加密标的、比较 24h 涨跌，点击卡片查看东财对应证券的个股新闻。股票代币为永续合约衍生品，并非直接持股。';
+  $('searchWrap').hidden = isNews;
+  $('quoteFreshness').hidden = isNews;
+  $('statsOverview').hidden = isNews;
+  $('marketFilter').hidden = isNews;
+  $('listToolbar').hidden = isNews;
+  $('newsView').hidden = !isNews;
+  $('catalogView').hidden = isNews || isRank || list.length === 0;
+  $('rankView').hidden = isNews || !isRank || list.length === 0;
   $('rankControls').hidden = !isRank;
-  $('emptyState').hidden = list.length > 0;
-  $('catalogView').hidden = isRank || list.length === 0;
-  $('rankView').hidden = !isRank || list.length === 0;
+  $('emptyState').hidden = isNews || list.length > 0;
   const sectorCount = new Set(list.map(item => `${item.m}|${item.s}`)).size;
   $('resultSummary').textContent = `显示 ${list.length} 个标的 · ${sectorCount} 个板块${state.query ? ` · 搜索“${state.query}”` : ''}`;
   document.querySelectorAll('[data-view]').forEach(button => {
@@ -440,9 +545,11 @@ function render() {
   $('rankDown').classList.toggle('active',!state.rankDesc);
   $('rankUp').setAttribute('aria-pressed',String(state.rankDesc));
   $('rankDown').setAttribute('aria-pressed',String(!state.rankDesc));
-  renderMarketFilter();
-  renderStats(list);
-  if (isRank) renderRank(list); else renderCatalog(list);
+  if (!isNews) {
+    renderMarketFilter();
+    renderStats(list);
+    if (isRank) renderRank(list); else renderCatalog(list);
+  }
 }
 
 /* 与 Binance.html 相同的 REST 多源：HTTP 直连优先，网页镜像走 /c WebSocket 隧道。
@@ -614,6 +721,38 @@ const NEWS_ALIASES = {
   CSOPSAMSUNG2L:['三星电子'], CSOPSKHYNIX2L:['SK海力士'], CXMT:['长鑫科技'],
   UNITREE:['宇树'], MOONSHOT:['Kimi']
 };
+const NEWS_SID_OVERRIDES = {
+  FOXCONN:'156.HHPD', BRKB:'106.BRK_B', GIGADEV:'116.03986', HK0625:'116.00625', HK1888:'116.01888',
+  UNITREE:'1.688836', CSOPSAMSUNG2L:'177.005930', CSOPSKHYNIX2L:'177.000660', QNTX:''
+};
+const NEWS_TARGET_NAMES = {
+  FOXCONN:'鸿海精密工业', BRKB:'伯克希尔哈撒韦-B', GIGADEV:'兆易创新', HK0625:'希音-W', HK1888:'建滔积层板',
+  UNITREE:'宇树科技-W', CSOPSAMSUNG2L:'三星电子（标的相关）', CSOPSKHYNIX2L:'SK海力士（标的相关）',
+  AGPU:'Axe Compute Inc', CYPH:'Cypherpunk Technologies Inc', BNC:'BNB Standard Corp', FWDI:'福沃德工业',
+  STRC:'Strategy Inc Series A Pfd', KODEX200:'三星KODEX200备兑主动ETF', QNTX:'QNTX（原BUZZ映射已停用）',
+  LYTE:'Roundhill Photonics & Optics ETF', ZCSH:'The Zcash ETF', KSTR:'KraneShares China Technology & Internet ETF',
+  MUU:'二倍做多美光科技ETF', ANDD:'二倍做空Anthropic ETF', ANUU:'二倍做多Anthropic ETF',
+  ARTY:'iShares Future AI & Tech ETF', BOT:'RoboStrategy Inc', BSP:'Bending Spoons SpA',
+  CBRS:'Cerebras Systems Inc-A', CRML:'Critical Metals Corp', DAMD:'二倍做空超威半导体ETF',
+  INTW:'二倍做多英特尔ETF', NVD:'二倍做空英伟达ETF', ONDS:'Ondas Inc', RAM:'二倍做多DRAM ETF',
+  SECZ:'Securitize Corp', SHAZ:'SharonAI Holdings Inc-A', SKDD:'二倍做空海力士ETF', SKHY:'SK海力士',
+  SKUU:'二倍做多海力士ETF', SNXX:'二倍做多SNDK ETF', STXX:'二倍做多STX ETF', USAR:'USA Rare Earth Inc',
+  PREDICT:'Tema Trading & Prediction Markets ETF', ZHONGJI:'中际旭创'
+};
+const NEWS_SEARCH_OVERRIDES = {
+  FOXCONN:['鸿海精密','富士康','HHPD'], BRKB:['伯克希尔','BRK_B'], GIGADEV:['兆易创新'],
+  HK0625:['希音','SHEIN'], HK1888:['建滔积层板'], UNITREE:['宇树科技'],
+  CSOPSAMSUNG2L:['三星电子'], CSOPSKHYNIX2L:['SK海力士'], QNTX:['QNTX'],
+  AGPU:['Axe Compute','AGPU'], CYPH:['Cypherpunk Technologies','CYPH'], BNC:['BNB Standard','BNC'],
+  FWDI:['福沃德工业','FWDI'], STRC:['STRC','Strategy Inc'], KODEX200:['KODEX 200','KODEX200'],
+  CXMT:['长鑫存储','长鑫'], MOONSHOT:['月之暗面','Moonshot AI'], OPENAI:['OpenAI'],
+  BBX:['BBX'], USDEX:['USDEX'], SAMSUNGEM:['SAMSUNGEM']
+};
+const NEWS_SEARCH_ONLY = new Set(['OPENAI']);
+function newsSid(item) {
+  return Object.prototype.hasOwnProperty.call(NEWS_SID_OVERRIDES,item.t) ? NEWS_SID_OVERRIDES[item.t] : item.sid;
+}
+function newsTargetName(item) { return NEWS_TARGET_NAMES[item.t] || item.n; }
 const NEWS_STOP_WORDS = new Set(['公司','集团','控股','股份','美国','中国','全球','inc','corp','corporation','ltd','limited','class','adr','etf','plc','the','and','us','usa']);
 function buildNewsKeywords(item) {
   const keywords = [];
@@ -624,7 +763,8 @@ function buildNewsKeywords(item) {
   };
   if (/^[A-Z0-9.]{3,}$/.test(item.t)) add(item.t,true);
   String(item.n || '').split(/[\s()（）·,，/]+/).forEach(part => add(part.replace(/^[-.]+|[-.]+$/g,''),part === 'Meta'));
-  (NEWS_ALIASES[item.t] || []).forEach(alias => add(alias,alias === 'Meta'));
+  add(newsTargetName(item));
+  [...(NEWS_ALIASES[item.t] || []),...(NEWS_SEARCH_OVERRIDES[item.t] || [])].forEach(alias => add(alias,alias === 'Meta'));
   return keywords;
 }
 function matchNewsTitle(title,keywords) {
@@ -647,21 +787,33 @@ function newsSearchTerm(item) {
   if (!name || name.includes('待核') || ['商品','外汇','指数'].includes(item.m)) return '';
   return name.replace(/[（(][^)）]*[)）]/g,'').replace(/2倍$/,'').replace(/·[A-Z]$/,'').trim();
 }
-function searchNews(item) {
-  const keyword = newsSearchTerm(item);
-  if (!keyword) return null;
-  const param = {uid:'',keyword,type:['cmsArticleWebOld'],client:'web',clientType:'web',clientVersion:'curr',param:{cmsArticleWebOld:{searchScope:'default',sort:'default',pageIndex:1,pageSize:20,preTag:'<em>',postTag:'</em>'}}};
+function newsSearchTerms(item) {
+  if (['商品','外汇','指数'].includes(item.m)) return [];
+  const candidates = [...(NEWS_SEARCH_OVERRIDES[item.t] || []),newsTargetName(item),newsSearchTerm(item),item.t,...(NEWS_ALIASES[item.t] || [])];
+  const terms = [];
+  candidates.forEach(value => {
+    const clean = String(value || '').replace(/[（(][^)）]*[)）]/g,'').trim();
+    if (clean.length < 2 || clean.includes('待核') || clean.includes('未确认')) return;
+    if (!terms.some(term => term.toLowerCase() === clean.toLowerCase())) terms.push(clean);
+  });
+  return terms.slice(0,3);
+}
+function searchNews(term) {
+  if (!term) return null;
+  const param = {uid:'',keyword:term,type:['cmsArticleWebOld'],client:'web',clientType:'web',clientVersion:'curr',param:{cmsArticleWebOld:{searchScope:'default',sort:'time',pageIndex:1,pageSize:20,preTag:'<em>',postTag:'</em>'}}};
   const url = `https://search-api-web.eastmoney.com/search/jsonp?param=${encodeURIComponent(JSON.stringify(param))}`;
-  return fetchJsonp(url,8000,'cb');
+  return fetchJsonp(url,9000,'cb');
 }
 function normalizeSearchRows(data) {
   if (Number(data?.code) !== 0) throw new Error('全站新闻搜索返回异常');
   return (data.result?.cmsArticleWebOld || []).map(row => ({
-    Art_Code:row.url || row.code || cleanNewsTitle(row.title),
+    Art_Code:row.code || cleanNewsTitle(row.title),
     Art_Title:cleanNewsTitle(row.title),
     Art_Url:row.url,
     Art_OriginUrl:row.url,
-    Art_ShowTime:row.date || ''
+    Art_ShowTime:row.date || '',
+    Art_Media:row.mediaName || '',
+    Art_Summary:String(row.content || '').replace(/<[^>]*>/g,'')
   }));
 }
 function matchingNews(rows,keywords) {
@@ -669,13 +821,18 @@ function matchingNews(rows,keywords) {
     .sort((a,b) => String(b.row.Art_ShowTime || '').localeCompare(String(a.row.Art_ShowTime || '')));
 }
 function newsSearchUrl(item) {
-  return `https://so.eastmoney.com/news/s?keyword=${encodeURIComponent(`${item.n} ${item.t}`)}`;
+  const terms = newsSearchTerms(item);
+  const keyword = terms[0] || `${item.n} ${item.t}`;
+  return `https://so.eastmoney.com/news/s?keyword=${encodeURIComponent(keyword)}`;
 }
 function renderNewsSkeleton() {
   return `<div class="news-skeleton" aria-busy="true" aria-label="正在加载个股新闻">${'<div class="skeleton-row"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'.repeat(3)}</div>`;
 }
 let newsRequestId = 0;
 let activeJsonp = [];
+let stockNewsEntries = [];
+let stockNewsVisibleCount = 12;
+let stockNewsRuleText = '';
 function cancelNewsRequests() {
   newsRequestId += 1;
   activeJsonp.forEach(request => request.cancel());
@@ -711,72 +868,257 @@ function fetchJsonp(url,timeout = 8000,callbackParam = 'callback') {
 }
 function newsEmpty(item,title,description,showRetry = true) {
   return `<div class="news-empty"><strong>${esc(title)}</strong><span>${esc(description)}</span></div>
-    <div class="news-actions">${showRetry ? '<button class="action-button primary" type="button" id="retryNews">重新加载</button>' : ''}<a class="action-button" href="${esc(newsSearchUrl(item))}" target="_blank" rel="noopener">在东财搜索 ${esc(item.n)}</a></div>`;
+    ${showRetry ? '<div class="news-actions"><button class="action-button primary" type="button" id="retryNews">重新加载</button></div>' : ''}`;
 }
 async function loadNews(item) {
   cancelNewsRequests();
   const requestId = newsRequestId;
   const keywords = buildNewsKeywords(item);
-  const searchTerm = newsSearchTerm(item);
+  const searchTerms = newsSearchTerms(item);
+  const sid = newsSid(item);
+  const target = newsTargetName(item);
+  const searchOnly = NEWS_SEARCH_ONLY.has(item.t) || !sid;
   $('newsHeading').textContent = `${item.t} 个股新闻`;
-  $('newsRule').textContent = `只显示标题明确提及 ${item.n}、${item.t} 或指定品牌词的报道${!item.sid && searchTerm ? '；无个股代码，已启用全站新闻兜底。' : '。'}`;
+  $('newsRule').textContent = !searchOnly && sid
+    ? `优先展示东财 ${sid}（${target}）的个股关联新闻；列表为空再检索全站。`
+    : `未采用个股列表，按 ${searchTerms.join(' / ') || item.t} 检索并严格核对标题。`;
   $('newsActions').innerHTML = '';
-  if (!item.sid && !searchTerm) {
-    $('newsContent').innerHTML = newsEmpty(item,'暂无个股资讯源','该标的属于商品、外汇、指数或名称待核的标的，不会用其他新闻替代。',false);
+  stockNewsEntries = [];
+  stockNewsVisibleCount = 12;
+  stockNewsRuleText = '';
+  if (!sid && !searchTerms.length) {
+    $('newsContent').innerHTML = newsEmpty(item,'暂无个股资讯源','该标的没有已确认的东财证券ID或公司搜索词，不会用其他证券的新闻替代。',false);
     return;
   }
   $('newsContent').innerHTML = renderNewsSkeleton();
-  const requests = item.sid ? [1,2].map(page => {
-    const url = `https://np-listapi.eastmoney.com/comm/web/getListInfo?client=web&mTypeAndCode=${encodeURIComponent(item.sid)}&type=1&pageSize=40&pageIndex=${page}`;
-    return fetchJsonp(url);
-  }) : [];
-  activeJsonp = requests;
-  const results = await Promise.allSettled(requests);
-  if (requestId !== newsRequestId) return;
-  activeJsonp = [];
-  const rows = results.filter(result => result.status === 'fulfilled').flatMap(result => result.value?.data?.list || []);
-  let unique = [...new Map(rows.map(row => [row.Art_Code || row.Art_Url || row.Art_Title,row])).values()];
-  let direct = matchingNews(unique,keywords);
+  let unique = [];
+  let directSucceeded = false;
+  let searchSucceeded = false;
   let searchAttempted = false;
-  let searchFailed = false;
-  if (!direct.length && !item.sid && searchTerm) {
-    searchAttempted = true;
-    const request = searchNews(item);
-    activeJsonp = [request];
-    try {
-      const data = await request;
-      if (requestId !== newsRequestId) return;
-      unique = [...new Map([...unique,...normalizeSearchRows(data)].map(row => [row.Art_Code || row.Art_Url || row.Art_Title,row])).values()];
-      direct = matchingNews(unique,keywords);
-    } catch (error) {
-      if (requestId !== newsRequestId) return;
-      searchFailed = true;
-      console.warn('[全站新闻搜索]',error.message);
-    } finally {
-      if (requestId === newsRequestId) activeJsonp = [];
-    }
+  let sourceMode = searchOnly ? 'search' : 'direct';
+  if (!searchOnly && sid) {
+    const requests = [1,2].map(page => {
+      const url = `https://np-listapi.eastmoney.com/comm/web/getListInfo?client=web&mTypeAndCode=${encodeURIComponent(sid)}&type=1&pageSize=40&pageIndex=${page}`;
+      return fetchJsonp(url,9000);
+    });
+    activeJsonp = requests;
+    const results = await Promise.allSettled(requests);
+    if (requestId !== newsRequestId) return;
+    activeJsonp = [];
+    directSucceeded = results.some(result => result.status === 'fulfilled');
+    const rows = results.filter(result => result.status === 'fulfilled').flatMap(result => result.value?.data?.list || []);
+    unique = [...new Map(rows.map(row => [row.Art_Code || row.Art_Url || row.Art_Title,row])).values()];
   }
-  if (!direct.length) {
-    const sourceReady = results.some(result => result.status === 'fulfilled') || (searchAttempted && !searchFailed);
-    const description = !sourceReady ? '网络或新闻源暂不可用，请稍后重试。' : `已检查 ${unique.length} 条候选报道，没有发现标题明确指向 ${item.n} 的内容${searchFailed ? '；全站搜索本次不可用' : ''}。`;
-    $('newsContent').innerHTML = newsEmpty(item,sourceReady ? '未找到精准个股新闻' : '新闻加载失败',description);
+  if (!unique.length && searchTerms.length) {
+    sourceMode = 'search';
+    searchAttempted = true;
+    const requests = searchTerms.map(term => searchNews(term));
+    activeJsonp = requests;
+    const results = await Promise.allSettled(requests);
+    if (requestId !== newsRequestId) return;
+    activeJsonp = [];
+    searchSucceeded = results.some(result => result.status === 'fulfilled');
+    const rows = results.filter(result => result.status === 'fulfilled').flatMap(result => normalizeSearchRows(result.value));
+    unique = [...new Map([...unique,...rows].map(row => [row.Art_Code || row.Art_Url || row.Art_Title,row])).values()];
+  }
+  if (!unique.length) {
+    const sourceReady = directSucceeded || searchSucceeded;
+    const description = !sourceReady
+      ? '网络或新闻源暂不可用，请稍后重试。'
+      : `已检查东财${searchAttempted ? '个股列表及全站搜索结果' : '个股列表'}，暂未找到可确认属于 ${target} 的新闻。`;
+    $('newsContent').innerHTML = newsEmpty(item,sourceReady ? '未找到可确认的个股新闻' : '新闻加载失败',description);
     return;
   }
-  const visible = direct.slice(0,12);
-  const sourceNote = searchAttempted ? ' 未配置个股代码，已使用全站搜索。' : '';
-  $('newsContent').innerHTML = `<p class="news-rule">从 ${unique.length} 条候选中筛出 ${direct.length} 条，当前显示 ${visible.length} 条。${sourceNote}</p><div class="news-list">${visible.map(({row,match}) => {
-    const url = safeUrl(row.Art_Url || row.Art_OriginUrl);
-    return `<a class="news-item" href="${esc(url)}" target="_blank" rel="noopener">
-      <span class="news-item-main"><span class="news-title">${esc(cleanNewsTitle(row.Art_Title) || '无标题')}</span><span class="news-meta"><span class="news-match">匹配：${esc(match)}</span><span>${esc(String(row.Art_ShowTime || '时间未知').slice(0,16))}</span><span>东方财富</span></span></span><span class="news-arrow" aria-hidden="true">↗</span>
-    </a>`;
+  const entries = sourceMode === 'direct'
+    ? unique.sort((a,b) => String(b.Art_ShowTime || '').localeCompare(String(a.Art_ShowTime || ''))).map(row => ({row,match:matchNewsTitle(cleanNewsTitle(row.Art_Title),keywords)}))
+    : matchingNews(unique,keywords);
+  if (!entries.length) {
+    $('newsContent').innerHTML = newsEmpty(item,'搜索结果未能确认对应公司',`全站返回 ${unique.length} 条候选，但标题没有明确指向 ${target}，因此没有混入展示。`);
+    return;
+  }
+  stockNewsEntries = entries;
+  stockNewsVisibleCount = 12;
+  stockNewsRuleText = sourceMode === 'direct'
+    ? `东财证券 ${sid}（${target}）直接返回 ${unique.length} 条关联新闻；点击标题页内阅读全文。`
+    : `全站搜索 ${searchTerms.join(' / ')}，确认 ${entries.length} 条对应报道；点击标题页内阅读全文。`;
+  renderStockNewsEntries();
+}
+function renderStockNewsEntries() {
+  const visible = stockNewsEntries.slice(0,stockNewsVisibleCount);
+  $('newsContent').innerHTML = `<p class="news-rule">${esc(stockNewsRuleText)} 当前显示 ${visible.length}/${stockNewsEntries.length} 条。</p><div class="news-list">${visible.map(({row,match},index) => {
+    const relation = match ? `标题匹配：${match}` : '东财证券关联';
+    return `<button class="news-item" type="button" data-stock-article="${index}">
+      <span class="news-item-main"><span class="news-title">${esc(cleanNewsTitle(row.Art_Title) || '无标题')}</span><span class="news-meta"><span class="news-match">${esc(relation)}</span><span>${esc(String(row.Art_ShowTime || '时间未知').slice(0,16))}</span><span>${esc(row.Art_Media || '东方财富')}</span></span></span><span class="news-arrow" aria-hidden="true">›</span>
+    </button>`;
   }).join('')}</div>`;
-  $('newsActions').innerHTML = `<a class="action-button" href="${esc(newsSearchUrl(item))}" target="_blank" rel="noopener">更多 ${esc(item.n)} 搜索结果</a>`;
+  const remaining = stockNewsEntries.length - visible.length;
+  $('newsActions').innerHTML = remaining > 0 ? `<button class="action-button" id="moreStockNews" type="button">再显示 ${Math.min(12,remaining)} 条</button>` : '';
+}
+
+const MACRO_LABELS = {all:'全部',us:'美股头条',macro:'宏观与政策',global:'国际市场'};
+const MACRO_US_RE = /美股|纳指|纳斯达克|标普|道琼|道指|华尔街|罗素|费城半导体/i;
+const MACRO_POLICY_RE = /美联储|联储|美国|美方|美拟|美元指数|美元汇率|美元兑|美债|特朗普|白宫|关税|CPI|PPI|非农|降息|加息|财政部|商务部|出口管制|SEC|赤字|通胀/i;
+const MACRO_GLOBAL_RE = /欧股|欧洲央行|英国央行|日本央行|全球市场|国际油价|国际金价|黄金|原油|地缘政治|俄乌|中东/i;
+const MACRO_CRYPTO_RE = /比特币|以太坊|加密货币|稳定币|BTC|ETH|SOL|XRP|狗狗币|爆仓/i;
+let macroRows = [];
+let macroLoaded = false;
+let macroLoading = false;
+let macroMessage = '';
+let macroError = '';
+let macroActiveJsonp = [];
+function macroSkeleton() {
+  return `<div class="macro-skeleton" aria-busy="true" aria-label="正在加载宏观新闻">${'<div class="skeleton-row"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'.repeat(5)}</div>`;
+}
+function normalizeMacroRows(usData,fastData) {
+  const rows = [];
+  ((usData?.data?.list) || []).forEach(row => {
+    const title = cleanNewsTitle(row.title);
+    if (!title || MACRO_CRYPTO_RE.test(title)) return;
+    rows.push({id:row.code,title,summary:String(row.summary || '').replace(/<[^>]*>/g,''),url:row.uniqueUrl || row.url,date:row.showTime || '',source:row.mediaName || '东方财富',feed:'美股频道',cat:MACRO_POLICY_RE.test(title) ? 'macro' : 'us'});
+  });
+  ((fastData?.data?.fastNewsList) || []).forEach(row => {
+    const title = cleanNewsTitle(row.title);
+    const summary = String(row.summary || '').replace(/<[^>]*>/g,'');
+    const text = title;
+    const cat = MACRO_POLICY_RE.test(text) ? 'macro' : (MACRO_US_RE.test(text) ? 'us' : (MACRO_GLOBAL_RE.test(text) ? 'global' : ''));
+    if (!title || !cat || !row.code || MACRO_CRYPTO_RE.test(title)) return;
+    rows.push({id:row.code,title,summary,url:`https://finance.eastmoney.com/a/${row.code}.html`,date:row.showTime || '',source:'东方财富',feed:'7×24快讯',cat});
+  });
+  return [...new Map(rows.map(row => [row.id || row.url || row.title,row])).values()].sort((a,b) => String(b.date).localeCompare(String(a.date)));
+}
+function renderMacroNews() {
+  document.querySelectorAll('[data-macro]').forEach(button => {
+    const active = button.dataset.macro === state.macro;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  if (macroError && !macroRows.length) {
+    $('macroStatus').textContent = macroError;
+    $('macroContent').innerHTML = `<div class="macro-empty"><strong>宏观新闻加载失败</strong><span>请检查网络后重试；个股目录和行情不受影响。</span><br><button class="action-button primary" id="retryMacro" type="button">重新加载</button></div>`;
+    return;
+  }
+  const filtered = state.macro === 'all' ? macroRows : macroRows.filter(row => row.cat === state.macro);
+  const visible = filtered.slice(0,50);
+  $('macroStatus').textContent = `${macroMessage || '尚未更新'} · ${MACRO_LABELS[state.macro]} ${filtered.length} 条，当前显示 ${visible.length} 条`;
+  if (!visible.length) {
+    $('macroContent').innerHTML = `<div class="macro-empty"><strong>当前分类暂无新闻</strong><span>可切换到其他分类，或刷新获取最新头条。</span></div>`;
+    return;
+  }
+  $('macroContent').innerHTML = `<div class="macro-list">${visible.map((row,index) => `<button class="macro-item ${index === 0 ? 'featured' : ''}" type="button" data-macro-article="${esc(row.id)}">
+    <span class="macro-item-main"><span class="macro-news-title">${esc(row.title)}</span>${row.summary ? `<span class="macro-summary">${esc(row.summary)}</span>` : ''}<span class="macro-meta"><span class="macro-category">${esc(MACRO_LABELS[row.cat])}</span><span>${esc(row.feed)}</span><span>${esc(row.source)}</span><span>${esc(String(row.date || '时间未知').slice(0,16))}</span></span></span><span class="macro-arrow" aria-hidden="true">›</span>
+  </button>`).join('')}</div>`;
+}
+async function loadMacroNews(manual = false) {
+  if (macroLoading || (macroLoaded && !manual)) { if (macroLoaded) renderMacroNews(); return; }
+  macroLoading = true;
+  macroError = '';
+  const button = $('refreshMacro');
+  button.disabled = true;
+  button.setAttribute('aria-busy','true');
+  $('macroStatus').textContent = '正在连接东方财富美股频道与7×24快讯…';
+  $('macroContent').innerHTML = macroSkeleton();
+  const trace = () => globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  const usUrl = `https://np-weblist.eastmoney.com/comm/web/getNewsByColumns?client=web&biz=web_news_col&column=775&order=1&needInteractData=0&page_index=1&page_size=50&req_trace=${encodeURIComponent(trace())}`;
+  const fastUrl = `https://np-listapi.eastmoney.com/comm/web/getFastNewsList?client=web&biz=web_724&fastColumn=102&sortEnd=&pageSize=100&req_trace=${encodeURIComponent(trace())}`;
+  const requests = [fetchJsonp(usUrl,12000),fetchJsonp(fastUrl,12000)];
+  macroActiveJsonp = requests;
+  try {
+    const results = await Promise.allSettled(requests);
+    const usRows = results[0].status === 'fulfilled' ? normalizeMacroRows(results[0].value,null) : [];
+    const fastRows = results[1].status === 'fulfilled' ? normalizeMacroRows(null,results[1].value) : [];
+    macroRows = [...new Map([...usRows,...fastRows].map(row => [row.id || row.url || row.title,row])).values()].sort((a,b) => String(b.date).localeCompare(String(a.date)));
+    const succeeded = results.filter(result => result.status === 'fulfilled').length;
+    macroLoaded = succeeded > 0;
+    if (!succeeded) macroError = '两个东方财富新闻源本次均不可用。';
+    macroMessage = `更新于 ${new Date().toLocaleTimeString('zh-CN',{hour12:false})} · 收录 ${macroRows.length} 条${succeeded < 2 ? ' · 部分新闻源不可用' : ''}`;
+    renderMacroNews();
+  } finally {
+    macroActiveJsonp = [];
+    macroLoading = false;
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+  }
+}
+
+let articleRequestId = 0;
+let activeArticleJsonp = [];
+let articleLastFocused = null;
+let articlePreviousOverflow = '';
+let currentArticleMeta = null;
+function cancelArticleRequests() {
+  articleRequestId += 1;
+  activeArticleJsonp.forEach(request => request.cancel());
+  activeArticleJsonp = [];
+}
+function sanitizeArticleHtml(value) {
+  const doc = new DOMParser().parseFromString(String(value || ''),'text/html');
+  doc.querySelectorAll('script,style,iframe,object,embed,form,input,button,select,textarea,link,meta,svg,canvas,video,audio,img,base').forEach(node => node.remove());
+  doc.querySelectorAll('a').forEach(anchor => anchor.replaceWith(...anchor.childNodes));
+  doc.querySelectorAll('*').forEach(element => {
+    [...element.attributes].forEach(attribute => element.removeAttribute(attribute.name));
+  });
+  return doc.body.innerHTML;
+}
+function articleSkeleton() {
+  return `<div class="article-skeleton" aria-busy="true">${'<div class="skeleton-row"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'.repeat(4)}</div>`;
+}
+function showArticleError(meta,message) {
+  $('articleContent').innerHTML = `<div class="article-error"><strong>${esc(message)}</strong>${meta.summary ? `<p>${esc(meta.summary)}</p>` : ''}<button class="action-button primary" id="retryArticle" type="button">重新读取正文</button></div>`;
+}
+async function openArticle(meta,retry = false) {
+  if (!meta) return;
+  if (!retry) {
+    articleLastFocused = document.activeElement;
+    articlePreviousOverflow = document.body.style.overflow;
+  }
+  cancelArticleRequests();
+  const requestId = articleRequestId;
+  currentArticleMeta = meta;
+  $('articleTitle').textContent = meta.title || '新闻正文';
+  $('articleMeta').textContent = [meta.source,meta.date].filter(Boolean).join(' · ');
+  $('articleBackdrop').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('articleDialog').scrollTop = 0;
+  $('articleDialog').focus();
+  $('articleContent').innerHTML = articleSkeleton();
+  const code = String(meta.code || '').trim();
+  if (!/^\d{8,24}$/.test(code)) {
+    showArticleError(meta,'当前新闻没有可读取的正文编号。');
+    return;
+  }
+  const url = `https://newsinfo.eastmoney.com/kuaixun/v2/api/content?newsid=${encodeURIComponent(code)}&source=web`;
+  const request = fetchJsonp(url,12000);
+  activeArticleJsonp = [request];
+  try {
+    const data = await request;
+    if (requestId !== articleRequestId) return;
+    $('articleTitle').textContent = cleanNewsTitle(data?.title) || meta.title || '新闻正文';
+    $('articleMeta').textContent = [data.source || meta.source,data.showtime || meta.date].filter(Boolean).join(' · ');
+    const body = sanitizeArticleHtml(data?.body);
+    const hasBody = body.replace(/<[^>]*>/g,'').trim().length > 0;
+    const fallback = String(data?.description || meta.summary || '').trim();
+    if (hasBody) $('articleContent').innerHTML = body;
+    else if (fallback) $('articleContent').innerHTML = `<p>${esc(fallback)}</p>`;
+    else showArticleError(meta,'新闻源没有返回可显示的正文。');
+  } catch (error) {
+    if (requestId === articleRequestId) showArticleError(meta,'正文加载失败，请重新读取。');
+  } finally {
+    if (requestId === articleRequestId) activeArticleJsonp = [];
+  }
+}
+function closeArticle() {
+  if ($('articleBackdrop').hidden) return;
+  cancelArticleRequests();
+  $('articleBackdrop').hidden = true;
+  document.body.style.overflow = articlePreviousOverflow;
+  if (articleLastFocused && document.contains(articleLastFocused)) articleLastFocused.focus();
 }
 
 let lastFocused = null;
 function openStock(ticker) {
   const item = ITEMS.find(row => row.t === ticker);
   if (!item) return;
+  closeArticle();
   lastFocused = document.activeElement;
   const quote = quoteOf(item);
   $('dialogTicker').textContent = item.t;
@@ -793,6 +1135,7 @@ function openStock(ticker) {
   loadNews(item);
 }
 function closeStock() {
+  closeArticle();
   if ($('dialogBackdrop').hidden) return;
   cancelNewsRequests();
   $('dialogBackdrop').hidden = true;
@@ -827,6 +1170,7 @@ applyTheme(currentTheme());
 document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click',() => {
   state.view = button.dataset.view;
   render();
+  if (state.view === 'news') loadMacroNews();
 }));
 $('marketFilter').addEventListener('click',event => {
   const button = event.target.closest('[data-market]');
@@ -840,6 +1184,20 @@ $('searchInput').addEventListener('input',event => {
 });
 $('rankUp').addEventListener('click',() => { state.rankDesc = true; render(); });
 $('rankDown').addEventListener('click',() => { state.rankDesc = false; render(); });
+$('refreshMacro').addEventListener('click',() => loadMacroNews(true));
+$('macroFilter').addEventListener('click',event => {
+  const button = event.target.closest('[data-macro]');
+  if (!button) return;
+  state.macro = button.dataset.macro;
+  renderMacroNews();
+});
+$('macroContent').addEventListener('click',event => {
+  if (event.target.closest('#retryMacro')) { loadMacroNews(true); return; }
+  const button = event.target.closest('[data-macro-article]');
+  if (!button) return;
+  const row = macroRows.find(item => String(item.id) === button.dataset.macroArticle);
+  if (row) openArticle({code:row.id,title:row.title,date:row.date,source:row.source,summary:row.summary});
+});
 $('refreshButton').addEventListener('click',() => refreshLive(true));
 $('mainContent').addEventListener('click',event => {
   const card = event.target.closest('[data-ticker]');
@@ -851,17 +1209,40 @@ $('newsContent').addEventListener('click',event => {
   if (event.target.closest('#retryNews')) {
     const item = ITEMS.find(row => row.t === $('dialogTicker').textContent);
     if (item) loadNews(item);
+    return;
   }
+  const button = event.target.closest('[data-stock-article]');
+  if (!button) return;
+  const entry = stockNewsEntries[Number(button.dataset.stockArticle)];
+  if (!entry) return;
+  const row = entry.row;
+  openArticle({code:row.Art_Code,title:cleanNewsTitle(row.Art_Title),date:row.Art_ShowTime,source:row.Art_Media || '东方财富',summary:row.Art_Summary || row.Art_Description || ''});
+});
+$('newsActions').addEventListener('click',event => {
+  if (!event.target.closest('#moreStockNews')) return;
+  stockNewsVisibleCount += 12;
+  renderStockNewsEntries();
+});
+$('articleClose').addEventListener('click',closeArticle);
+$('articleBackdrop').addEventListener('click',event => { if (event.target === $('articleBackdrop')) closeArticle(); });
+$('articleContent').addEventListener('click',event => {
+  if (event.target.closest('#retryArticle')) openArticle(currentArticleMeta,true);
 });
 document.addEventListener('keydown',event => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
+    closeStock();
+    if (state.view === 'news') { state.view = 'catalog'; render(); }
     $('searchInput').focus();
     $('searchInput').select();
   }
-  if (event.key === 'Escape') closeStock();
-  if (event.key === 'Tab' && !$('dialogBackdrop').hidden) {
-    const focusable = [...$('stockDialog').querySelectorAll('button,a[href],[tabindex]:not([tabindex="-1"])')].filter(element => !element.disabled);
+  if (event.key === 'Escape') {
+    if (!$('articleBackdrop').hidden) closeArticle(); else closeStock();
+  }
+  if (event.key === 'Tab') {
+    const activeDialog = !$('articleBackdrop').hidden ? $('articleDialog') : (!$('dialogBackdrop').hidden ? $('stockDialog') : null);
+    if (!activeDialog) return;
+    const focusable = [...activeDialog.querySelectorAll('button,a[href],[tabindex]:not([tabindex="-1"])')].filter(element => !element.disabled);
     if (!focusable.length) return;
     const first = focusable[0], last = focusable[focusable.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
