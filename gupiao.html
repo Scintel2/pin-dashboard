@@ -354,6 +354,22 @@ h3 { font-size:14px; font-weight:600; }
 .earnings-code { font-weight:650; letter-spacing:.3px; white-space:nowrap; }
 .earnings-time-pill { display:inline-flex; padding:2px 8px; border:1px solid var(--border); border-radius:4px; background:var(--raised); color:var(--text); font-size:12px; white-space:nowrap; }
 .earnings-news-button { height:32px; padding:0 10px; white-space:nowrap; }
+.yield-latest { font-size:16px; font-weight:750; white-space:nowrap; font-variant-numeric:tabular-nums; color:var(--text); }
+.yield-change { white-space:nowrap; font-weight:650; font-variant-numeric:tabular-nums; }
+.yield-time { white-space:nowrap; color:var(--muted); font-size:12px; }
+.rates-expectation { margin-top:24px; padding-top:20px; border-top:1px solid var(--rule); }
+.rates-title-row { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+.rates-title-row h3 { font-size:17px; }
+.rates-explain { padding:16px 18px; border:1px solid var(--border); border-radius:var(--radius-card); background:var(--raised); color:var(--muted); line-height:1.8; }
+.rates-explain strong { color:var(--text); }
+.rates-explain ul { margin:10px 0 0 20px; }
+.rates-explain li { margin:5px 0; }
+#expectationLead { margin-bottom:14px; }
+.rates-lead-link { display:block; padding:0; border:0; background:transparent; color:var(--text); font-size:15px; font-weight:650; line-height:1.65; text-align:left; cursor:pointer; }
+.rates-lead-link:hover { text-decoration:underline; text-underline-offset:3px; }
+.rates-lead-summary { color:var(--muted); font-size:13px; line-height:1.75; margin-top:5px; }
+.rates-news-title { margin:18px 0 8px; font-size:14px; }
+.rates-news-empty { color:var(--muted); font-size:12px; padding:12px 0; }
 .cal-note { margin-top:12px; color:var(--muted); font-size:12px; line-height:1.7; }
 .calendar-empty { padding:38px 24px; border:1px dashed var(--border); border-radius:var(--radius-card); text-align:center; color:var(--muted); }
 .calendar-empty strong { display:block; margin-bottom:6px; color:var(--text); font-size:15px; }
@@ -446,7 +462,7 @@ h3 { font-size:14px; font-weight:600; }
       <div class="macro-view" id="newsView" hidden>
         <section class="macro-panel" aria-labelledby="macroHeading">
           <div class="macro-top">
-            <div><h2 class="macro-heading" id="macroHeading">美股与宏观头条</h2><p class="macro-subtitle">东方财富美股频道与7×24快讯为主；宏观数据看各国指标，财报预告看知名美股披露日期与EPS预期。</p></div>
+            <div><h2 class="macro-heading" id="macroHeading">美股与宏观头条</h2><p class="macro-subtitle">东方财富美股频道与7×24快讯为主；宏观数据看各国指标，财报预告看美股披露日期与EPS预期，美债收益看实时收益率与加息预期。</p></div>
             <button class="action-button macro-refresh" id="refreshMacro" type="button">刷新新闻</button>
           </div>
           <nav class="macro-tabs" id="macroFilter" aria-label="宏观新闻分类">
@@ -455,6 +471,7 @@ h3 { font-size:14px; font-weight:600; }
             <button class="macro-tab" type="button" data-macro="macro" aria-pressed="false">宏观与政策</button>
             <button class="macro-tab" type="button" data-macro="data" aria-pressed="false">宏观数据</button>
             <button class="macro-tab" type="button" data-macro="earnings" aria-pressed="false">财报预告</button>
+            <button class="macro-tab" type="button" data-macro="treasury" aria-pressed="false">美债收益</button>
           </nav>
           <div class="macro-status" id="macroStatus" aria-live="polite">进入新闻区后自动加载</div>
           <div id="macroContent"></div>
@@ -485,13 +502,34 @@ h3 { font-size:14px; font-weight:600; }
             <div class="calendar-shell">
                 <div class="earnings-summary-line" id="earningsSummary">数据来源：Alpha Vantage 财报日历</div>
               <div id="earningsTable"></div>
-              <p class="cal-note">数据来源：Alpha Vantage 财报日历。仅显示未来30天内已确认披露日期的知名美股，按日期从近到远排列；已过公布日期的记录自动过滤。时段“待定”表示公司尚未公布盘前或盘后安排，EPS为分析师一致预期，不构成投资建议。</p>
+              <p class="cal-note">数据来源：Alpha Vantage 财报日历。盘前/盘后已按美东时段自动换算为北京时间：盘前约为北京时间当日18:00–22:30，盘后约为次日04:00–09:00，随美国夏令时变化。源数据没有精确分钟；“时段待定”的记录无法判断是否跨日，保留美东日期供参考。仅显示未来30天内已确认日期的知名美股，已过公布日期的记录自动过滤。</p>
+            </div>
+          </div>
+          <div id="macroTreasuryContent" hidden>
+            <div class="calendar-shell">
+              <div class="earnings-summary-line" id="treasurySummary">数据来源：CNBC 美债实时报价</div>
+              <div id="treasuryTable"></div>
+              <p class="cal-note">数据来源：CNBC 美国国债实时报价（Tradeweb）；收益率单位为%，涨跌按基点（bp）计算，1 bp = 0.01%。市场休市时显示最近成交，停留在此标签时每30秒自动刷新。加息预期来自东方财富转载的 CME FedWatch 最新中文报道，概率是利率期货交易员的押注，不是美联储官方决定。</p>
+              <section class="rates-expectation" aria-labelledby="ratesExpectationTitle">
+                <div class="rates-title-row"><h3 id="ratesExpectationTitle">美联储加息预期 · 中文解读</h3><span class="calendar-summary" id="expectationTime"></span></div>
+                <div id="expectationLead"></div>
+                <div class="rates-explain">
+                  <p><strong>大白话解释：</strong>CME FedWatch 会根据美国利率期货的成交价格，倒推市场认为美联储下次议息会议“加息、降息、维持不变”的概率。概率越高，说明交易员越集中押注这个结果，但它不是美联储的承诺，会随通胀、就业数据和官员讲话不断变化。</p>
+                  <ul>
+                    <li><strong>加息概率上升：</strong>市场担心利率继续变高，通常压低债券价格、推高美债收益率，对黄金等不生息资产偏不利。</li>
+                    <li><strong>降息概率上升：</strong>市场认为利率未来会下降，通常支撑债券价格、压低美债收益率。</li>
+                    <li><strong>怎么看最新数字：</strong>先看下一次会议加息或降息的概率，再看再下一次是否仍高于 50%，不要只看一次快讯。</li>
+                  </ul>
+                </div>
+                <h4 class="rates-news-title">最新 FedWatch 中文报道</h4>
+                <div id="expectationNews"></div>
+              </section>
             </div>
           </div>
         </section>
       </div>
       <div class="empty-state" id="emptyState" hidden><strong>没有匹配的标的</strong><span>试试股票代码、公司名称，或清空搜索条件。</span></div>
-      <footer class="page-footer">行情来自币安，按 Binance.html 的连接源顺序自动轮换；全部源不可用时沿用 2026-12-26 快照。本次复核 273 个非加密永续合约：新增 18 个（8 个新标的、10 个 USDC 计价合约），移除已转为加密币的 PREDICT 和 2 个加密指数，原有“待核”名称已全部核实。个股、ETF、商品和外汇均优先用东财对应证券列表，列表为空时按中文名、代码和别名检索并页内嵌读。<br>宏观数据来自新浪财经财经日历（北京时间），按日期展示重要性和前值、预测值、公布值、影响；财报预告来自 Alpha Vantage，只展示未来30天内已确认日期的知名美股与EPS一致预期，已公布记录自动过滤。分类依据币安 underlyingType；七巨头为 Mag7。页面信息仅供查询，不构成投资建议。</footer>
+      <footer class="page-footer">行情来自币安，按 Binance.html 的连接源顺序自动轮换；全部源不可用时沿用 2026-12-26 快照。本次复核 273 个非加密永续合约：新增 18 个（8 个新标的、10 个 USDC 计价合约），移除已转为加密币的 PREDICT 和 2 个加密指数，原有“待核”名称已全部核实。个股、ETF、商品和外汇均优先用东财对应证券列表，列表为空时按中文名、代码和别名检索并页内嵌读。<br>宏观数据来自新浪财经财经日历（北京时间），按日期展示重要性和前值、预测值、公布值、影响；财报预告来自 Alpha Vantage，只展示未来30天内已确认日期的知名美股与EPS一致预期，已公布记录自动过滤；盘前/盘后已换算为北京时间，时段待定的记录保留美东日期。美债实时收益率来自 CNBC 国债报价，加息预期中文解读与相关报道来自东方财富转载的 CME FedWatch；分类依据币安 underlyingType；七巨头为 Mag7。页面信息仅供查询，不构成投资建议。</footer>
     </main>
   </div>
 </div>
@@ -629,7 +667,7 @@ function render() {
   const isRank = state.view === 'rank';
   $('pageTitle').textContent = isNews ? '美股与宏观新闻' : (isRank ? '24h 涨跌榜' : (state.market === '全部' ? '股票合约目录' : `${state.market}合约目录`));
   $('pageSubtitle').textContent = isNews
-    ? '独立汇总美股头条、宏观与政策、宏观数据，以及未来30天知名美股财报预告；新闻标题可在当前页面内阅读全文。'
+    ? '独立汇总美股头条、宏观与政策、宏观数据、未来30天知名美股财报预告，以及美债实时收益率与加息预期；新闻标题可在当前页面内阅读全文。'
     : '查找非加密标的、比较 24h 涨跌，点击卡片查看东财对应证券的个股新闻。股票代币为永续合约衍生品，并非直接持股。';
   $('searchWrap').hidden = isNews;
   $('quoteFreshness').hidden = isNews;
@@ -928,9 +966,9 @@ function newsSearchTerms(item) {
   });
   return terms.slice(0,3);
 }
-function searchNews(term) {
+function searchNews(term,sort = 'default') {
   if (!term) return null;
-  const param = {uid:'',keyword:term,type:['cmsArticleWebOld'],client:'web',clientType:'web',clientVersion:'curr',param:{cmsArticleWebOld:{searchScope:'default',sort:'default',pageIndex:1,pageSize:20,preTag:'<em>',postTag:'</em>'}}};
+  const param = {uid:'',keyword:term,type:['cmsArticleWebOld'],client:'web',clientType:'web',clientVersion:'curr',param:{cmsArticleWebOld:{searchScope:'default',sort,pageIndex:1,pageSize:20,preTag:'<em>',postTag:'</em>'}}};
   const url = `https://search-api-web.eastmoney.com/search/jsonp?param=${encodeURIComponent(JSON.stringify(param))}`;
   return fetchJsonp(url,9000,'cb');
 }
@@ -1189,7 +1227,8 @@ function setMacroPanelMode(mode) {
   $('macroContent').hidden = panel !== 'news';
   $('macroDataContent').hidden = panel !== 'data';
   $('macroEarningsContent').hidden = panel !== 'earnings';
-  $('refreshMacro').textContent = panel === 'data' ? '刷新数据' : (panel === 'earnings' ? '刷新财报' : '刷新新闻');
+  $('macroTreasuryContent').hidden = panel !== 'treasury';
+  $('refreshMacro').textContent = panel === 'data' ? '刷新数据' : (panel === 'earnings' ? '刷新财报' : (panel === 'treasury' ? '刷新美债' : '刷新新闻'));
 }
 function localDateStr(date = new Date()) {
   const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2,'0'), d = String(date.getDate()).padStart(2,'0');
@@ -1372,6 +1411,140 @@ async function loadCalendarData(force = false,autoShift = false) {
   }
 }
 
+
+const TREASURY_URL = 'https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=US2Y%7CUS5Y%7CUS10Y%7CUS30Y&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1';
+const TREASURY_SERIES = [['US2Y','2年期美债'],['US5Y','5年期美债'],['US10Y','10年期美债'],['US30Y','30年期美债']];
+let treasuryRows = [];
+let treasuryLoading = false;
+let treasuryError = '';
+let treasuryMessage = '数据来源：CNBC 美债实时报价';
+let rateExpectationRows = [];
+let rateExpectationLoading = false;
+let rateExpectationLoaded = false;
+let rateExpectationError = '';
+function yieldNumber(value) {
+  const match = String(value ?? '').replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : NaN;
+}
+function formatYield(value) {
+  const number = yieldNumber(value);
+  return Number.isFinite(number) ? `${number.toFixed(3)}%` : '—';
+}
+function cnbcBeijingTime(value) {
+  const iso = String(value || '').replace(/([+-]\d{2})(\d{2})$/,'$1:$2');
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  const parts = {};
+  new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date).forEach(part => { if (part.type !== 'literal') parts[part.type] = part.value; });
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
+}
+function renderTreasuryTable() {
+  if (treasuryLoading && !treasuryRows.length) {
+    const skeleton = '<div class="skeleton-row"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'.repeat(5);
+    return `<div class="calendar-skeleton" aria-busy="true" aria-label="正在加载美债收益率">${skeleton}</div>`;
+  }
+  if (treasuryError && !treasuryRows.length) {
+    return `<div class="calendar-empty"><strong>美债实时收益率加载失败</strong><span>${esc(treasuryError)}，请检查网络后重试。</span><br><button class="action-button primary" id="retryTreasury" type="button" style="margin-top:14px">重新加载</button></div>`;
+  }
+  if (!treasuryRows.length) return '<div class="calendar-empty"><strong>暂无美债收益率数据</strong><span>请刷新重试。</span></div>';
+  return `<div class="calendar-table-wrap"><table class="calendar-table"><thead><tr><th>期限</th><th>最新收益率</th><th>较前收</th><th>前收</th><th>日内最高</th><th>日内最低</th><th>更新时间（北京时间）</th></tr></thead><tbody>${treasuryRows.map(row => {
+    const last = yieldNumber(row.last), previous = yieldNumber(row.previous_day_closing);
+    const bp = (last - previous) * 100;
+    const bpText = Number.isFinite(bp) ? `${bp > 0 ? '+' : ''}${bp.toFixed(1)} bp` : '—';
+    return `<tr><td class="earnings-code">${esc(row.label)}</td><td class="yield-latest">${formatYield(row.last)}</td><td class="yield-change ${Number.isFinite(bp) ? changeClass(bp) : 'neutral'}">${bpText}</td><td class="cal-value">${formatYield(row.previous_day_closing)}</td><td class="cal-value">${formatYield(row.high)}</td><td class="cal-value">${formatYield(row.low)}</td><td class="yield-time">${esc(cnbcBeijingTime(row.last_time))}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+function renderTreasury() {
+  const rows = treasuryRows;
+  const realtime = rows.some(row => row.realTime);
+  const times = rows.map(row => row.last_time).filter(Boolean).sort();
+  const latest = times.length ? cnbcBeijingTime(times[times.length - 1]) : '—';
+  $('treasurySummary').textContent = rows.length
+    ? `CNBC 美债报价 · ${realtime ? '实时' : '延时'} · 2年/5年/10年/30年 · 最后更新 ${latest}（北京时间）`
+    : treasuryMessage;
+  $('macroStatus').textContent = treasuryError && !rows.length
+    ? '美债收益加载失败'
+    : `美债收益 · CNBC ${realtime ? '实时报价' : '延时报价'} · 最后更新 ${latest}（北京时间）${treasuryError && rows.length ? ' · 刷新失败，沿用上次数据' : ''}`;
+  $('treasuryTable').innerHTML = renderTreasuryTable();
+}
+async function loadTreasuryData(force = false,silent = false) {
+  if (treasuryLoading) return;
+  setMacroPanelMode('treasury');
+  document.querySelectorAll('[data-macro]').forEach(button => {
+    const active = button.dataset.macro === 'treasury';
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  if (!force && treasuryRows.length) { renderTreasury(); return; }
+  const hadRows = treasuryRows.length > 0;
+  treasuryLoading = true;
+  if (!hadRows) { treasuryError = ''; treasuryRows = []; }
+  if (!hadRows && !silent) renderTreasury(); else if (!silent) { $('refreshMacro').disabled = true; }
+  try {
+    const response = await fetch(`${TREASURY_URL}&_=${Date.now()}`,{cache:'no-store'});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const raw = data?.FormattedQuoteResult?.FormattedQuote || data?.ITVQuoteResult?.ITVQuote || [];
+    const list = Array.isArray(raw) ? raw : [raw];
+    const rows = TREASURY_SERIES.map(([symbol,label]) => {
+      const row = list.find(item => item.symbol === symbol);
+      return row ? {symbol,label,last:row.last,previous_day_closing:row.previous_day_closing,high:row.high,low:row.low,last_time:row.last_time,realTime:String(row.realTime).toLowerCase() === 'true'} : null;
+    }).filter(Boolean);
+    if (!rows.length) throw new Error('未返回美债报价');
+    treasuryRows = rows;
+    treasuryError = '';
+  } catch (error) {
+    treasuryError = String(error.message || '连接 CNBC 报价失败').slice(0,100);
+    if (!hadRows) treasuryRows = [];
+  } finally {
+    treasuryLoading = false;
+    $('refreshMacro').disabled = false;
+    renderTreasury();
+  }
+}
+function renderRateExpectation() {
+  const rows = rateExpectationRows;
+  if (rateExpectationLoading && !rows.length) {
+    $('expectationLead').innerHTML = '<p class="rates-lead-summary">正在获取最新 CME FedWatch 中文报道…</p>';
+    $('expectationNews').innerHTML = '';
+    return;
+  }
+  if (rateExpectationError && !rows.length) {
+    $('expectationLead').innerHTML = '<p class="rates-lead-summary">最新 FedWatch 报道暂时加载失败，下方中文解释仍可参考。</p>';
+    $('expectationNews').innerHTML = '';
+    return;
+  }
+  if (!rows.length) return;
+  const lead = rows[0];
+  const summary = String(lead.Art_Summary || '').replace(/\s+/g,' ').trim();
+  $('expectationTime').textContent = `${String(lead.Art_ShowTime || '').slice(0,16)} · ${lead.Art_Media || '东方财富'}`;
+  $('expectationLead').innerHTML = `<button class="rates-lead-link" type="button" data-rate-article="0">${esc(lead.Art_Title || '最新 FedWatch 报道')} ›</button><p class="rates-lead-summary">${esc(summary.length > 230 ? `${summary.slice(0,230)}…` : summary)}</p>`;
+  $('expectationNews').innerHTML = rows.slice(1,4).map((row,index) => `<button class="news-item" type="button" data-rate-article="${index + 1}"><span class="news-item-main"><span class="news-title">${esc(row.Art_Title || '无标题')}</span><span class="news-meta"><span>${esc(String(row.Art_ShowTime || '').slice(0,16))}</span><span>${esc(row.Art_Media || '东方财富')}</span></span></span><span class="news-arrow" aria-hidden="true">›</span></button>`).join('');
+}
+async function loadRateExpectation(force = false) {
+  if (rateExpectationLoading) return;
+  if (!force && rateExpectationLoaded) { renderRateExpectation(); return; }
+  rateExpectationLoading = true;
+  rateExpectationError = '';
+  renderRateExpectation();
+  try {
+    const data = await searchNews('FedWatch','time');
+    const rows = normalizeSearchRows(data).filter(row => /FedWatch|美联储观察|加息|降息|美联储/.test(`${row.Art_Title} ${row.Art_Summary}`)).slice(0,4);
+    if (!rows.length) throw new Error('暂无 FedWatch 中文报道');
+    rateExpectationRows = rows;
+    rateExpectationLoaded = true;
+  } catch (error) {
+    rateExpectationError = String(error.message || '连接东方财富失败');
+    rateExpectationRows = [];
+  } finally {
+    rateExpectationLoading = false;
+    renderRateExpectation();
+  }
+}
+window.setInterval(() => {
+  if (state.view === 'news' && state.macro === 'treasury' && !document.hidden && !treasuryLoading) loadTreasuryData(true,true);
+},30000);
+
 const EARNINGS_FAMOUS = {
   AAPL:'苹果', MSFT:'微软', AMZN:'亚马逊', GOOGL:'谷歌', META:'Meta', TSLA:'特斯拉', NFLX:'奈飞', AMD:'AMD',
   INTC:'英特尔', TSM:'台积电', ASML:'阿斯麦', QCOM:'高通', TXN:'德州仪器', AMAT:'应用材料', LRCX:'泛林集团',
@@ -1440,10 +1613,41 @@ function readEarningsCache() {
 function writeEarningsCache(rows) {
   try { localStorage.setItem(EARNINGS_CACHE_KEY,JSON.stringify({savedAt:Date.now(),rows})); } catch {}
 }
+function easternToBeijingHours(dateStr) {
+  const parts = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'2-digit',hour12:false}).formatToParts(new Date(`${dateStr}T12:00:00Z`));
+  const hour = Number(parts.find(part => part.type === 'hour')?.value);
+  return Number.isFinite(hour) ? 20 - hour : 13;
+}
+function beijingClock(etHour,etMinute,diffHours) {
+  const total = etHour * 60 + etMinute + diffHours * 60;
+  const dayOffset = Math.floor(total / 1440);
+  const minutes = ((total % 1440) + 1440) % 1440;
+  return {time:`${String(Math.floor(minutes / 60)).padStart(2,'0')}:${String(minutes % 60).padStart(2,'0')}`,dayOffset};
+}
+function earningsBeijingInfo(row) {
+  if (row.time === 'pre-market' || row.time === 'post-market') {
+    const diff = easternToBeijingHours(row.date);
+    const isPre = row.time === 'pre-market';
+    const start = beijingClock(isPre ? 6 : 16,0,diff);
+    const end = beijingClock(isPre ? 9 : 20,isPre ? 30 : 0,diff);
+    return {hasTime:true,date:shiftDateStr(row.date,start.dayOffset),timeLabel:`${isPre ? '盘前' : '盘后'} · ${start.dayOffset ? '次日' : '约'}${start.time}–${end.time}`,usDate:row.date};
+  }
+  return {hasTime:false,date:'',timeLabel:'时段待定',usDate:row.date};
+}
+function earningsEffectiveDate(row) {
+  const info = earningsBeijingInfo(row);
+  return info.hasTime ? info.date : row.date;
+}
+function earningsSortRank(value) {
+  return value === 'pre-market' ? 0 : (value === 'post-market' ? 1 : 2);
+}
 function upcomingEarningsRows() {
   const today = localDateStr();
   const end = shiftDateStr(today,30);
-  return earningsAllRows.filter(row => row.date >= today && row.date <= end);
+  return earningsAllRows.filter(row => {
+    const date = earningsEffectiveDate(row);
+    return date >= today && date <= end;
+  }).sort((a,b) => earningsEffectiveDate(a).localeCompare(earningsEffectiveDate(b)) || earningsSortRank(a.time) - earningsSortRank(b.time) || a.symbol.localeCompare(b.symbol));
 }
 function formatEarningsDate(value) {
   const date = parseDateStr(value);
@@ -1472,18 +1676,20 @@ function renderEarningsTable() {
   if (!rows.length) {
     return `<div class="calendar-empty"><strong>未来30天暂无已确认的知名美股财报</strong><span>已公布记录会自动过滤，数据源更新后刷新即可查看新预告。</span></div>`;
   }
-  return `<div class="calendar-table-wrap"><table class="calendar-table"><thead><tr><th>财报日期</th><th>时段</th><th>代码</th><th>公司</th><th>EPS预测</th><th>财季截止</th><th>相关新闻</th></tr></thead><tbody>${rows.map(row => {
+  return `<div class="calendar-table-wrap"><table class="calendar-table"><thead><tr><th>财报日期（北京时间）</th><th>发布时间（北京时间）</th><th>代码</th><th>公司</th><th>EPS预测</th><th>财季截止</th><th>相关新闻</th></tr></thead><tbody>${rows.map(row => {
     const newsTicker = EARNINGS_NEWS_TICKER[row.symbol] || row.symbol;
     const hasNews = ITEMS.some(item => item.t === newsTicker);
     const newsButton = hasNews ? `<button class="calendar-nav-button earnings-news-button" type="button" data-earnings-news="${esc(newsTicker)}">查看新闻</button>` : '<span class="neutral">—</span>';
-    return `<tr><td class="cal-value">${esc(formatEarningsDate(row.date))}</td><td><span class="earnings-time-pill">${esc(earningsTimeLabel(row.time))}</span></td><td class="earnings-code">${esc(row.symbol)}</td><td><strong>${esc(row.cnName)}</strong><span class="earnings-company-en">${esc(row.name)}</span></td><td class="cal-actual">${formatEps(row.estimate)}</td><td class="cal-value">${esc(row.fiscal || '—')}</td><td>${newsButton}</td></tr>`;
+    const info = earningsBeijingInfo(row);
+    const dateCell = info.hasTime ? esc(formatEarningsDate(info.date)) : `<span class="neutral">北京时间待定</span><span class="earnings-company-en">美东日期 ${esc(row.date)}</span>`;
+    return `<tr><td class="cal-value">${dateCell}</td><td><span class="earnings-time-pill">${esc(info.timeLabel)}</span></td><td class="earnings-code">${esc(row.symbol)}</td><td><strong>${esc(row.cnName)}</strong><span class="earnings-company-en">${esc(row.name)}</span></td><td class="cal-actual">${formatEps(row.estimate)}</td><td class="cal-value">${esc(row.fiscal || '—')}</td><td>${newsButton}</td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 function renderEarnings() {
   const today = localDateStr();
   const end = shiftDateStr(today,30);
   const rows = upcomingEarningsRows();
-  const dates = new Set(rows.map(row => row.date)).size;
+  const dates = new Set(rows.map(row => earningsEffectiveDate(row))).size;
   $('earningsSummary').textContent = earningsAllRows.length
     ? `未来30天（${today} 至 ${end}） · ${dates} 个财报日 · ${rows.length} 家知名美股 · 来源 Alpha Vantage`
     : earningsMessage;
@@ -1682,6 +1888,7 @@ document.querySelectorAll('[data-view]').forEach(button => button.addEventListen
   if (state.view === 'news') {
     if (state.macro === 'data') loadCalendarData(false,!state.calendarDate);
     else if (state.macro === 'earnings') loadEarningsCalendar();
+    else if (state.macro === 'treasury') { loadTreasuryData(); loadRateExpectation(); }
     else loadMacroNews();
   }
 }));
@@ -1697,13 +1904,14 @@ $('searchInput').addEventListener('input',event => {
 });
 $('rankUp').addEventListener('click',() => { state.rankDesc = true; render(); });
 $('rankDown').addEventListener('click',() => { state.rankDesc = false; render(); });
-$('refreshMacro').addEventListener('click',() => { if (state.macro === 'data') loadCalendarData(true); else if (state.macro === 'earnings') loadEarningsCalendar(true); else loadMacroNews(true); });
+$('refreshMacro').addEventListener('click',() => { if (state.macro === 'data') loadCalendarData(true); else if (state.macro === 'earnings') loadEarningsCalendar(true); else if (state.macro === 'treasury') { loadTreasuryData(true); loadRateExpectation(true); } else loadMacroNews(true); });
 $('macroFilter').addEventListener('click',event => {
   const button = event.target.closest('[data-macro]');
   if (!button) return;
   state.macro = button.dataset.macro;
   if (state.macro === 'data') loadCalendarData(false,!state.calendarDate);
   else if (state.macro === 'earnings') loadEarningsCalendar();
+  else if (state.macro === 'treasury') { loadTreasuryData(); loadRateExpectation(); }
   else renderMacroNews();
 });
 $('macroDataContent').addEventListener('click',event => {
@@ -1729,6 +1937,13 @@ $('macroEarningsContent').addEventListener('click',event => {
   if (event.target.closest('#retryEarnings')) { loadEarningsCalendar(true); return; }
   const newsButton = event.target.closest('[data-earnings-news]');
   if (newsButton) openStock(newsButton.dataset.earningsNews);
+});
+$('macroTreasuryContent').addEventListener('click',event => {
+  if (event.target.closest('#retryTreasury')) { loadTreasuryData(true); loadRateExpectation(true); return; }
+  const rateButton = event.target.closest('[data-rate-article]');
+  if (!rateButton) return;
+  const row = rateExpectationRows[Number(rateButton.dataset.rateArticle)];
+  if (row) openArticle({code:row.Art_Code,title:cleanNewsTitle(row.Art_Title),date:row.Art_ShowTime,source:row.Art_Media || '东方财富',summary:row.Art_Summary || ''});
 });
 $('macroContent').addEventListener('click',event => {
   if (event.target.closest('#retryMacro')) { loadMacroNews(true); return; }
