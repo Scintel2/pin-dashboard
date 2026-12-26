@@ -295,6 +295,82 @@ h3 { font-size:14px; font-weight:600; }
   .article-content { padding:22px 20px 26px; font-size:14px; }
   .article-source-note { margin:16px 20px 22px; }
 }
+.calendar-shell { padding:0 28px 26px; }
+.calendar-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 0; }
+.calendar-nav { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.calendar-nav-button { height:36px; padding:0 12px; border:1px solid var(--border); border-radius:var(--radius-control); background:var(--surface); color:var(--text); cursor:pointer; white-space:nowrap; }
+.calendar-nav-button:hover { background:var(--raised); }
+.calendar-nav-button:disabled { opacity:.5; cursor:wait; }
+.calendar-date-label { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:13px; }
+.calendar-date { height:36px; padding:0 10px; border:1px solid var(--control); border-radius:var(--radius-control); background:var(--surface); color:var(--text); }
+.calendar-summary { color:var(--muted); font-size:12px; }
+.calendar-toolbar-week { align-items:center; gap:18px; padding:16px 0 10px; }
+.calendar-week-wrap { display:flex; align-items:center; gap:6px; }
+.calendar-week-arrow { width:32px; height:48px; border:0; border-radius:6px; background:transparent; color:var(--muted); font-size:25px; line-height:1; cursor:pointer; }
+.calendar-week-arrow:hover { background:var(--active); color:var(--text); }
+.calendar-week-strip { display:grid; grid-template-columns:repeat(7,46px); gap:2px; align-items:end; }
+.calendar-day { height:58px; padding:6px 0 5px; border:0; border-radius:8px; background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:4px; cursor:pointer; }
+.calendar-weekday { color:var(--faint); font-size:12px; line-height:1; font-weight:500; }
+.calendar-daynum { color:var(--faint); font-size:19px; line-height:1; font-weight:500; font-variant-numeric:tabular-nums; }
+.calendar-day.has-data .calendar-daynum { color:#0b7a6b; font-weight:750; }
+.calendar-day:hover { background:var(--raised); }
+.calendar-day.selected { background:#2f6fed; box-shadow:0 2px 8px rgba(47,111,237,.28); }
+.calendar-day.selected .calendar-weekday { color:rgba(255,255,255,.82); }
+.calendar-day.selected .calendar-daynum { min-width:0; padding:0; border-radius:0; background:transparent; color:#fff; font-weight:700; }
+.calendar-actions { display:flex; align-items:center; gap:8px; }
+.calendar-date-pill { position:relative; overflow:hidden; height:40px; min-width:158px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 12px; border-radius:8px; background:#eaf2ff; color:#2864d8; font-weight:650; font-variant-numeric:tabular-nums; cursor:pointer; }
+.calendar-date-pill svg { width:17px; height:17px; flex:none; }
+.calendar-chevron { margin-top:-4px; font-size:15px; }
+.calendar-date-overlay { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.calendar-today-button { height:40px; padding:0 13px; border:0; border-radius:8px; background:#eaf2ff; color:#2864d8; font-weight:650; cursor:pointer; }
+.calendar-today-button:hover,.calendar-date-pill:hover { filter:brightness(.97); }
+[data-theme="dark"] .calendar-date-pill,[data-theme="dark"] .calendar-today-button { background:#1e2d4a; color:#8db4ff; }
+[data-theme="dark"] .calendar-day.has-data .calendar-daynum { color:#5bd6c0; }
+[data-theme="dark"] .calendar-day.selected { background:#3b6fe0; }
+[data-theme="dark"] .calendar-day.selected .calendar-daynum { background:transparent; color:#fff; }
+.calendar-table-wrap { border:1px solid var(--border); border-radius:var(--radius-card); background:var(--surface); overflow-x:auto; }
+.calendar-table { width:100%; min-width:840px; border-collapse:collapse; }
+.calendar-table th { padding:11px 12px; border-bottom:1px solid var(--border); background:var(--raised); color:var(--muted); font-size:12px; font-weight:600; text-align:left; white-space:nowrap; }
+.calendar-table td { padding:13px 12px; border-bottom:1px solid var(--rule); vertical-align:top; font-size:13px; line-height:1.65; }
+.calendar-table tr:last-child td { border-bottom:0; }
+.calendar-table tbody tr:hover { background:var(--raised); }
+.cal-time { width:58px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cal-event { min-width:290px; display:flex; align-items:flex-start; gap:8px; }
+.cal-country { width:24px; height:18px; margin-top:2px; flex:none; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--border); border-radius:3px; background:var(--active); color:var(--muted); font-size:10px; line-height:1; }
+.cal-event-title { color:var(--text); font-weight:550; }
+.cal-stars { white-space:nowrap; letter-spacing:1px; }
+.cal-stars .on { color:var(--notice-ink); }
+.cal-stars.stars-top .on { color:var(--negative); }
+.cal-stars .off { color:var(--control); }
+.cal-value { min-width:76px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.cal-actual { font-weight:650; color:var(--text); }
+.cal-impact { min-width:100px; display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
+.impact-tag { display:inline-flex; padding:2px 7px; border:1px solid currentColor; border-radius:4px; font-size:11px; font-weight:600; white-space:nowrap; }
+.impact-tag.bull { color:var(--negative); }
+.impact-tag.bear { color:var(--positive); }
+.impact-tag.neutral { color:var(--muted); }
+.earnings-summary-line { margin-bottom:12px; color:var(--muted); font-size:12px; line-height:1.6; }
+.earnings-company-en { display:block; margin-top:3px; color:var(--muted); font-size:11px; line-height:1.45; }
+.earnings-code { font-weight:650; letter-spacing:.3px; white-space:nowrap; }
+.earnings-time-pill { display:inline-flex; padding:2px 8px; border:1px solid var(--border); border-radius:4px; background:var(--raised); color:var(--text); font-size:12px; white-space:nowrap; }
+.earnings-news-button { height:32px; padding:0 10px; white-space:nowrap; }
+.cal-note { margin-top:12px; color:var(--muted); font-size:12px; line-height:1.7; }
+.calendar-empty { padding:38px 24px; border:1px dashed var(--border); border-radius:var(--radius-card); text-align:center; color:var(--muted); }
+.calendar-empty strong { display:block; margin-bottom:6px; color:var(--text); font-size:15px; }
+.calendar-skeleton { padding:0 0 8px; }
+@media (max-width:640px) {
+  .calendar-shell { padding:0 20px 22px; }
+  .calendar-nav { width:100%; }
+  .calendar-date-label { flex:1; min-width:150px; }
+  .calendar-date { flex:1; width:100%; min-width:0; }
+  .calendar-summary { display:block; width:100%; }
+  .calendar-toolbar-week { gap:12px; }
+  .calendar-week-wrap { width:100%; justify-content:space-between; }
+  .calendar-week-strip { flex:1; grid-template-columns:repeat(7,minmax(32px,1fr)); gap:0; }
+  .calendar-day { height:54px; }
+  .calendar-actions { width:100%; justify-content:flex-end; }
+  .calendar-date-pill { flex:1; min-width:0; }
+}
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; }
 }
@@ -370,21 +446,52 @@ h3 { font-size:14px; font-weight:600; }
       <div class="macro-view" id="newsView" hidden>
         <section class="macro-panel" aria-labelledby="macroHeading">
           <div class="macro-top">
-            <div><h2 class="macro-heading" id="macroHeading">美股与宏观头条</h2><p class="macro-subtitle">东方财富美股频道为主，补充7×24宏观快讯；点击标题在当前页面阅读全文，不再跳转东财。</p></div>
+            <div><h2 class="macro-heading" id="macroHeading">美股与宏观头条</h2><p class="macro-subtitle">东方财富美股频道与7×24快讯为主；宏观数据看各国指标，财报预告看知名美股披露日期与EPS预期。</p></div>
             <button class="action-button macro-refresh" id="refreshMacro" type="button">刷新新闻</button>
           </div>
           <nav class="macro-tabs" id="macroFilter" aria-label="宏观新闻分类">
             <button class="macro-tab active" type="button" data-macro="all" aria-pressed="true">全部</button>
             <button class="macro-tab" type="button" data-macro="us" aria-pressed="false">美股头条</button>
             <button class="macro-tab" type="button" data-macro="macro" aria-pressed="false">宏观与政策</button>
-            <button class="macro-tab" type="button" data-macro="global" aria-pressed="false">国际市场</button>
+            <button class="macro-tab" type="button" data-macro="data" aria-pressed="false">宏观数据</button>
+            <button class="macro-tab" type="button" data-macro="earnings" aria-pressed="false">财报预告</button>
           </nav>
           <div class="macro-status" id="macroStatus" aria-live="polite">进入新闻区后自动加载</div>
           <div id="macroContent"></div>
+          <div id="macroDataContent" hidden>
+            <div class="calendar-shell">
+              <div class="calendar-toolbar calendar-toolbar-week">
+                <div class="calendar-week-wrap">
+                  <button class="calendar-week-arrow" id="calendarPrevWeek" type="button" aria-label="上一周">‹</button>
+                  <div class="calendar-week-strip" id="calendarWeekStrip" role="group" aria-label="本周日期"></div>
+                  <button class="calendar-week-arrow" id="calendarNextWeek" type="button" aria-label="下一周">›</button>
+                </div>
+                <div class="calendar-actions">
+                  <label class="calendar-date-pill" for="calendarDate">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M8 14h2M14 14h2M8 17h2M14 17h2"/></svg>
+                    <span id="calendarDateDisplay">--</span>
+                    <span class="calendar-chevron" aria-hidden="true">⌄</span>
+                    <input class="calendar-date-overlay" id="calendarDate" type="date" aria-label="选择宏观数据日期">
+                  </label>
+                  <button class="calendar-today-button" id="calendarToday" type="button">今天</button>
+                </div>
+              </div>
+              <div class="calendar-summary-line" id="calendarSummary">数据来源：新浪财经日历</div>
+              <div id="calendarTable"></div>
+              <p class="cal-note">数据来源：新浪财经财经日历（北京时间）。重要性为1–3星；前值、预测值、公布值和影响仅供查询，不构成投资建议。</p>
+            </div>
+          </div>
+          <div id="macroEarningsContent" hidden>
+            <div class="calendar-shell">
+                <div class="earnings-summary-line" id="earningsSummary">数据来源：Alpha Vantage 财报日历</div>
+              <div id="earningsTable"></div>
+              <p class="cal-note">数据来源：Alpha Vantage 财报日历。仅显示未来30天内已确认披露日期的知名美股，按日期从近到远排列；已过公布日期的记录自动过滤。时段“待定”表示公司尚未公布盘前或盘后安排，EPS为分析师一致预期，不构成投资建议。</p>
+            </div>
+          </div>
         </section>
       </div>
       <div class="empty-state" id="emptyState" hidden><strong>没有匹配的标的</strong><span>试试股票代码、公司名称，或清空搜索条件。</span></div>
-      <footer class="page-footer">行情来自币安，按 Binance.html 的连接源顺序自动轮换；全部源不可用时沿用 2026-12-26 快照。本次复核 273 个非加密永续合约：新增 18 个（8 个新标的、10 个 USDC 计价合约），移除已转为加密币的 PREDICT 和 2 个加密指数，原有“待核”名称已全部核实。个股、ETF、商品和外汇均优先用东财对应证券列表，列表为空时按中文名、代码和别名检索并页内嵌读。<br>分类依据币安 underlyingType；七巨头为 Mag7。页面信息仅供查询，不构成投资建议。</footer>
+      <footer class="page-footer">行情来自币安，按 Binance.html 的连接源顺序自动轮换；全部源不可用时沿用 2026-12-26 快照。本次复核 273 个非加密永续合约：新增 18 个（8 个新标的、10 个 USDC 计价合约），移除已转为加密币的 PREDICT 和 2 个加密指数，原有“待核”名称已全部核实。个股、ETF、商品和外汇均优先用东财对应证券列表，列表为空时按中文名、代码和别名检索并页内嵌读。<br>宏观数据来自新浪财经财经日历（北京时间），按日期展示重要性和前值、预测值、公布值、影响；财报预告来自 Alpha Vantage，只展示未来30天内已确认日期的知名美股与EPS一致预期，已公布记录自动过滤。分类依据币安 underlyingType；七巨头为 Mag7。页面信息仅供查询，不构成投资建议。</footer>
     </main>
   </div>
 </div>
@@ -458,7 +565,7 @@ function safeUrl(value) {
   } catch { return '#'; }
 }
 
-const state = { view:'catalog', market:'全部', query:'', rankDesc:true, macro:'all' };
+const state = { view:'catalog', market:'全部', query:'', rankDesc:true, macro:'all', calendarDate:'' };
 const markets = ['全部', ...new Set(ITEMS.map(item => item.m))];
 function marketCount(market) { return market === '全部' ? ITEMS.length : ITEMS.filter(item => item.m === market).length; }
 function getFilteredItems() {
@@ -522,7 +629,7 @@ function render() {
   const isRank = state.view === 'rank';
   $('pageTitle').textContent = isNews ? '美股与宏观新闻' : (isRank ? '24h 涨跌榜' : (state.market === '全部' ? '股票合约目录' : `${state.market}合约目录`));
   $('pageSubtitle').textContent = isNews
-    ? '独立汇总美股头条、美联储与美国经济、全球市场等重要新闻；点击标题可查看东方财富原文。'
+    ? '独立汇总美股头条、宏观与政策、宏观数据，以及未来30天知名美股财报预告；新闻标题可在当前页面内阅读全文。'
     : '查找非加密标的、比较 24h 涨跌，点击卡片查看东财对应证券的个股新闻。股票代币为永续合约衍生品，并非直接持股。';
   $('searchWrap').hidden = isNews;
   $('quoteFreshness').hidden = isNews;
@@ -861,10 +968,10 @@ function cancelNewsRequests() {
   activeJsonp.forEach(request => request.cancel());
   activeJsonp = [];
 }
-function fetchJsonp(url,timeout = 8000,callbackParam = 'callback') {
+function fetchJsonp(url,timeout = 8000,callbackParam = 'callback',prefix = '__stockNews_') {
   let cancel = () => {};
   const promise = new Promise((resolve,reject) => {
-    const callback = `__stockNews_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const callback = `${prefix}${Date.now()}_${Math.random().toString(36).slice(2)}`;
     const script = document.createElement('script');
     let settled = false;
     const timer = setTimeout(() => finish(new Error('新闻请求超时')),timeout);
@@ -991,7 +1098,7 @@ function renderStockNewsEntries() {
   $('newsActions').innerHTML = remaining > 0 ? `<button class="action-button" id="moreStockNews" type="button">再显示 ${Math.min(12,remaining)} 条</button>` : '';
 }
 
-const MACRO_LABELS = {all:'全部',us:'美股头条',macro:'宏观与政策',global:'国际市场'};
+const MACRO_LABELS = {all:'全部',us:'美股头条',macro:'宏观与政策',global:'国际市场',data:'宏观数据'};
 const MACRO_US_RE = /美股|纳指|纳斯达克|标普|道琼|道指|华尔街|罗素|费城半导体/i;
 const MACRO_POLICY_RE = /美联储|联储|美国|美方|美拟|美元指数|美元汇率|美元兑|美债|特朗普|白宫|关税|CPI|PPI|非农|降息|加息|财政部|商务部|出口管制|SEC|赤字|通胀/i;
 const MACRO_GLOBAL_RE = /欧股|欧洲央行|英国央行|日本央行|全球市场|国际油价|国际金价|黄金|原油|地缘政治|俄乌|中东/i;
@@ -1023,6 +1130,7 @@ function normalizeMacroRows(usData,fastData) {
   return [...new Map(rows.map(row => [row.id || row.url || row.title,row])).values()].sort((a,b) => String(b.date).localeCompare(String(a.date)));
 }
 function renderMacroNews() {
+  setMacroPanelMode(false);
   document.querySelectorAll('[data-macro]').forEach(button => {
     const active = button.dataset.macro === state.macro;
     button.classList.toggle('active',active);
@@ -1073,6 +1181,371 @@ async function loadMacroNews(manual = false) {
     macroLoading = false;
     button.disabled = false;
     button.removeAttribute('aria-busy');
+  }
+}
+
+function setMacroPanelMode(mode) {
+  const panel = mode === true ? 'data' : (mode === false ? 'news' : mode);
+  $('macroContent').hidden = panel !== 'news';
+  $('macroDataContent').hidden = panel !== 'data';
+  $('macroEarningsContent').hidden = panel !== 'earnings';
+  $('refreshMacro').textContent = panel === 'data' ? '刷新数据' : (panel === 'earnings' ? '刷新财报' : '刷新新闻');
+}
+function localDateStr(date = new Date()) {
+  const y = date.getFullYear(), m = String(date.getMonth() + 1).padStart(2,'0'), d = String(date.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+function parseDateStr(value) {
+  const [y,m,d] = String(value || '').split('-').map(Number);
+  return new Date(y,m - 1,d,12);
+}
+function shiftDateStr(value,delta) {
+  const date = parseDateStr(value);
+  date.setDate(date.getDate() + delta);
+  return localDateStr(date);
+}
+function formatCalendarDate(value) {
+  const date = parseDateStr(value);
+  const week = '日一二三四五六'[date.getDay()];
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 周${week}`;
+}
+let calendarRows = [];
+let calendarWeekCache = new Map();
+let calendarLoading = false;
+let calendarLoadedDate = '';
+let calendarError = '';
+let calendarMessage = '数据来源：新浪财经日历';
+function calendarWeekUrl(start,page = 1) {
+  const end = shiftDateStr(start,6);
+  return `https://rl.cj.sina.cn/client/api/calendar_v2/get_economic_lists?start_time=${start}&end_time=${end}&level=&country=&page=${page}&num=100&version=4.2.9`;
+}
+function calendarWeekStart(value) {
+  const date = parseDateStr(value || localDateStr());
+  date.setDate(date.getDate() - date.getDay());
+  return localDateStr(date);
+}
+function calendarWeekDates(weekStart) {
+  return Array.from({length:7},(_,i) => shiftDateStr(weekStart,i));
+}
+function calendarHasPublished(value) {
+  const raw = String(value ?? '').trim();
+  return !!raw && !['--','-','—'].includes(raw);
+}
+async function fetchCalendarWeek(weekStart) {
+  const first = await fetchJsonp(calendarWeekUrl(weekStart,1),12000,'callback','sinaCallback_');
+  const payload = first?.result?.data;
+  if (!payload || !Array.isArray(payload.data)) throw new Error('新浪财经日历返回格式异常');
+  let rows = payload.data.slice();
+  const pages = Math.min(Number(payload.total_page) || 1,8);
+  if (pages > 1) {
+    const rest = await Promise.allSettled(Array.from({length:pages - 1},(_,i) => fetchJsonp(calendarWeekUrl(weekStart,i + 2),12000,'callback','sinaCallback_')));
+    rest.forEach(result => { if (result.status === 'fulfilled') rows.push(...(result.value?.result?.data?.data || [])); });
+  }
+  const hasData = new Set();
+  const hasPublished = new Set();
+  rows.forEach(row => {
+    const day = String(row.publish_time || '').slice(0,10);
+    if (!day) return;
+    hasData.add(day);
+    if (calendarHasPublished(row.real_value)) hasPublished.add(day);
+  });
+  return {weekStart,rows,hasData,hasPublished};
+}
+async function getCalendarRowsForDate(date,force = false) {
+  const weekStart = calendarWeekStart(date);
+  let entry = calendarWeekCache.get(weekStart);
+  if (!entry || force) {
+    entry = await fetchCalendarWeek(weekStart);
+    calendarWeekCache.set(weekStart,entry);
+  }
+  const rows = entry.rows.filter(row => String(row.publish_time || '').slice(0,10) === date);
+  return {rows,total:rows.length,week:entry};
+}
+function renderCalendarWeekStrip() {
+  const selected = state.calendarDate || localDateStr();
+  const weekStart = calendarWeekStart(selected);
+  const entry = calendarWeekCache.get(weekStart);
+  const weekdays = '日一二三四五六';
+  return calendarWeekDates(weekStart).map(date => {
+    const d = parseDateStr(date);
+    const hasData = !!entry?.hasData.has(date);
+    const hasPublished = !!entry?.hasPublished.has(date);
+    const active = date === selected;
+    return `<button type="button" class="calendar-day${active ? ' selected' : ''}${hasData ? ' has-data' : ''}${hasPublished ? ' has-published' : ''}" data-calendar-day="${date}" aria-pressed="${active}" title="${date}${hasPublished ? ' 有公布数据' : (hasData ? ' 有经济数据' : '')}"><span class="calendar-weekday">${weekdays[d.getDay()]}</span><span class="calendar-daynum">${d.getDate()}</span></button>`;
+  }).join('');
+}
+function formatCalendarValue(value,unit) {
+  const raw = String(value ?? '').trim();
+  if (!raw || raw === '--' || raw === '-' || raw === '—') return '<span class="neutral">—</span>';
+  const base = raw.replace(/,/g,'');
+  const numeric = /^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(base);
+  return esc(numeric && unit && !raw.endsWith(unit) ? `${raw}${unit}` : raw);
+}
+function calendarImpactHtml(row) {
+  const rule = row.effect_rule || {};
+  const parts = [];
+  if (rule.li_duo) parts.push(`<span class="impact-tag bull">利多 ${esc(rule.li_duo)}</span>`);
+  if (rule.li_kong) parts.push(`<span class="impact-tag bear">利空 ${esc(rule.li_kong)}</span>`);
+  if (!parts.length && rule.ying_xiang) parts.push(`<span class="impact-tag neutral">${esc(rule.ying_xiang)}</span>`);
+  return parts.length ? parts.join('') : '<span class="neutral">—</span>';
+}
+function renderCalendarTable() {
+  if (calendarLoading) {
+    const rows = '<div class="skeleton-row"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'.repeat(6);
+    return `<div class="calendar-skeleton" aria-busy="true" aria-label="正在加载宏观数据">${rows}</div>`;
+  }
+  if (calendarError && !calendarRows.length) {
+    return `<div class="calendar-empty"><strong>宏观数据加载失败</strong><span>${esc(calendarError)}，请检查网络后重试。</span><br><button class="action-button primary" id="retryCalendar" type="button" style="margin-top:14px">重新加载</button></div>`;
+  }
+  if (!calendarRows.length) {
+    return `<div class="calendar-empty"><strong>当日暂无宏观数据</strong><span>周末或节假日通常没有经济指标发布，可切换到前后日期查看。</span></div>`;
+  }
+  const sortedRows = calendarRows.slice().sort((a,b) => {
+    const ratingDiff = (Number(b.importance) || 0) - (Number(a.importance) || 0);
+    if (ratingDiff) return ratingDiff;
+    return String(a.publish_time || '').localeCompare(String(b.publish_time || ''));
+  });
+  return `<div class="calendar-table-wrap"><table class="calendar-table"><thead><tr><th>时间</th><th>数据</th><th>重要性</th><th>前值</th><th>预测值</th><th>公布值</th><th>影响</th></tr></thead><tbody>${sortedRows.map(row => {
+    const time = String(row.publish_time || '').slice(11,16) || '—';
+    const country = String(row.country_info?.cn_name || row.country || '').trim();
+    const countryBadge = country ? `<span class="cal-country" title="${esc(country)}">${esc(country.slice(0,1))}</span>` : '';
+    const rating = Math.max(0,Math.min(3,Number(row.importance) || 0));
+    const stars = [1,2,3].map(n => `<span class="${n <= rating ? 'on' : 'off'}">★</span>`).join('');
+    const unit = String(row.unit || '');
+    return `<tr><td class="cal-time">${esc(time)}</td><td><div class="cal-event">${countryBadge}<span class="cal-event-title">${esc(row.title || row.desc || '未命名指标')}</span></div></td><td><span class="cal-stars${rating >= 3 ? ' stars-top' : ''}" aria-label="${rating}星重要">${stars}</span></td><td class="cal-value">${formatCalendarValue(row.pre_value,unit)}</td><td class="cal-value">${formatCalendarValue(row.fur_value,unit)}</td><td class="cal-value cal-actual">${formatCalendarValue(row.real_value,unit)}</td><td><div class="cal-impact">${calendarImpactHtml(row)}</div></td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+function renderCalendar() {
+  const selected = state.calendarDate || localDateStr();
+  $('calendarDate').value = selected;
+  $('calendarDateDisplay').textContent = selected;
+  $('calendarWeekStrip').innerHTML = renderCalendarWeekStrip();
+  $('calendarSummary').textContent = calendarMessage;
+  $('calendarTable').innerHTML = renderCalendarTable();
+  ['calendarPrevWeek','calendarNextWeek','calendarToday','calendarDate'].forEach(id => { $(id).disabled = calendarLoading; });
+}
+async function loadCalendarData(force = false,autoShift = false) {
+  if (calendarLoading) return;
+  const target = state.calendarDate || localDateStr();
+  setMacroPanelMode(true);
+  document.querySelectorAll('[data-macro]').forEach(button => {
+    const active = button.dataset.macro === 'data';
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  if (!force && calendarLoadedDate === target && !calendarError) { renderCalendar(); return; }
+  calendarLoading = true;
+  calendarError = '';
+  calendarRows = [];
+  calendarLoadedDate = '';
+  calendarMessage = '数据来源：新浪财经日历';
+  state.calendarDate = target;
+  const button = $('refreshMacro');
+  button.disabled = true;
+  button.setAttribute('aria-busy','true');
+  $('macroStatus').textContent = `正在加载 ${formatCalendarDate(target)} 的宏观数据…`;
+  renderCalendar();
+  try {
+    let shown = target;
+    let result = await getCalendarRowsForDate(shown,force);
+    if (autoShift && !result.rows.length) {
+      for (let i = 1; i <= 7; i++) {
+        const previous = shiftDateStr(target,-i);
+        const got = await getCalendarRowsForDate(previous);
+        if (got.rows.length) { shown = previous; result = got; break; }
+      }
+    }
+    state.calendarDate = shown;
+    calendarRows = result.rows;
+    calendarLoadedDate = shown;
+    calendarMessage = `${formatCalendarDate(shown)} · 共 ${result.total} 条${result.rows.length < result.total ? ` · 当前已载 ${result.rows.length} 条` : ''}`;
+    $('macroStatus').textContent = `宏观数据 · ${formatCalendarDate(shown)} · 共 ${result.total} 条`;
+  } catch (error) {
+    calendarError = error.message || '连接新浪财经日历失败';
+    $('macroStatus').textContent = '宏观数据加载失败';
+    calendarMessage = '数据来源：新浪财经日历';
+  } finally {
+    calendarLoading = false;
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+    renderCalendar();
+  }
+}
+
+const EARNINGS_FAMOUS = {
+  AAPL:'苹果', MSFT:'微软', AMZN:'亚马逊', GOOGL:'谷歌', META:'Meta', TSLA:'特斯拉', NFLX:'奈飞', AMD:'AMD',
+  INTC:'英特尔', TSM:'台积电', ASML:'阿斯麦', QCOM:'高通', TXN:'德州仪器', AMAT:'应用材料', LRCX:'泛林集团',
+  KLAC:'科磊', ARM:'ARM', WMT:'沃尔玛', DIS:'迪士尼', KO:'可口可乐', PEP:'百事', MCD:'麦当劳', SBUX:'星巴克',
+  JPM:'摩根大通', BAC:'美国银行', V:'Visa', MA:'万事达', XOM:'埃克森美孚', CVX:'雪佛龙', LLY:'礼来',
+  UNH:'联合健康', JNJ:'强生', PFE:'辉瑞', MRK:'默克', NOW:'ServiceNow', IBM:'IBM', CSCO:'思科', UBER:'优步',
+  PYPL:'PayPal', PLTR:'Palantir', COIN:'Coinbase', HOOD:'Robinhood', MSTR:'Strategy', BA:'波音', CAT:'卡特彼勒',
+  GE:'GE航空航天', SHOP:'Shopify', PANW:'Palo Alto', ANET:'Arista', SMCI:'超微电脑', SPCX:'SpaceX', APP:'AppLovin',
+  CMG:'Chipotle', RBLX:'Roblox', ABNB:'爱彼迎', DASH:'DoorDash', EBAY:'eBay'
+};
+const EARNINGS_NEWS_TICKER = { TSM:'TSMC' };
+const EARNINGS_URL = 'https://www.alphavantage.co/query?function=EARNINGS_CALENDAR&horizon=3month&apikey=demo';
+const EARNINGS_CACHE_KEY = 'stockCatalogEarningsV1';
+let earningsAllRows = [];
+let earningsLoading = false;
+let earningsLoaded = false;
+let earningsError = '';
+let earningsMessage = '数据来源：Alpha Vantage 财报日历';
+function parseCsvLine(line) {
+  const out = [];
+  let value = '', quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (quoted && line[i + 1] === '"') { value += '"'; i++; }
+      else quoted = !quoted;
+    } else if (ch === ',' && !quoted) { out.push(value); value = ''; }
+    else value += ch;
+  }
+  out.push(value);
+  return out;
+}
+function parseEarningsCsv(text) {
+  const lines = String(text || '').replace(/^\uFEFF/,'').split(/\r?\n/).filter(line => line.trim());
+  if (!lines.length) return [];
+  const headers = parseCsvLine(lines.shift()).map(value => value.trim());
+  return lines.map(line => {
+    const values = parseCsvLine(line);
+    const row = {};
+    headers.forEach((header,index) => { row[header] = values[index] || ''; });
+    return row;
+  });
+}
+function normalizeEarningsRows(rows) {
+  const map = new Map();
+  const timeRank = value => value === 'pre-market' ? 0 : (value === 'post-market' ? 1 : 2);
+  rows.forEach(row => {
+    const symbol = String(row.symbol || '').toUpperCase().trim();
+    if (!Object.prototype.hasOwnProperty.call(EARNINGS_FAMOUS,symbol)) return;
+    const date = String(row.reportDate || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    map.set(symbol,{
+      symbol,date,cnName:EARNINGS_FAMOUS[symbol],name:String(row.name || '').trim(),
+      time:String(row.timeOfTheDay || '').trim(),estimate:String(row.estimate || '').trim(),
+      fiscal:String(row.fiscalDateEnding || '').trim()
+    });
+  });
+  return [...map.values()].sort((a,b) => a.date.localeCompare(b.date) || timeRank(a.time) - timeRank(b.time) || a.symbol.localeCompare(b.symbol));
+}
+function readEarningsCache() {
+  try {
+    const data = JSON.parse(localStorage.getItem(EARNINGS_CACHE_KEY) || 'null');
+    return data && Array.isArray(data.rows) && data.rows.length ? data : null;
+  } catch { return null; }
+}
+function writeEarningsCache(rows) {
+  try { localStorage.setItem(EARNINGS_CACHE_KEY,JSON.stringify({savedAt:Date.now(),rows})); } catch {}
+}
+function upcomingEarningsRows() {
+  const today = localDateStr();
+  const end = shiftDateStr(today,30);
+  return earningsAllRows.filter(row => row.date >= today && row.date <= end);
+}
+function formatEarningsDate(value) {
+  const date = parseDateStr(value);
+  const week = '日一二三四五六'[date.getDay()];
+  return `${value} 周${week}`;
+}
+function formatEps(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '<span class="neutral">—</span>';
+  const number = Number(raw);
+  if (!Number.isFinite(number)) return esc(raw);
+  return esc(number < 0 ? `-$${Math.abs(number).toFixed(2)}` : `$${number.toFixed(2)}`);
+}
+function earningsTimeLabel(value) {
+  return value === 'pre-market' ? '盘前' : (value === 'post-market' ? '盘后' : '待定');
+}
+function renderEarningsTable() {
+  if (earningsLoading) {
+    const skeleton = '<div class="skeleton-row"><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>'.repeat(5);
+    return `<div class="calendar-skeleton" aria-busy="true" aria-label="正在加载财报预告">${skeleton}</div>`;
+  }
+  if (earningsError && !earningsAllRows.length) {
+    return `<div class="calendar-empty"><strong>财报日历加载失败</strong><span>${esc(earningsError)}，请检查网络后重试。</span><br><button class="action-button primary" id="retryEarnings" type="button" style="margin-top:14px">重新加载</button></div>`;
+  }
+  const rows = upcomingEarningsRows();
+  if (!rows.length) {
+    return `<div class="calendar-empty"><strong>未来30天暂无已确认的知名美股财报</strong><span>已公布记录会自动过滤，数据源更新后刷新即可查看新预告。</span></div>`;
+  }
+  return `<div class="calendar-table-wrap"><table class="calendar-table"><thead><tr><th>财报日期</th><th>时段</th><th>代码</th><th>公司</th><th>EPS预测</th><th>财季截止</th><th>相关新闻</th></tr></thead><tbody>${rows.map(row => {
+    const newsTicker = EARNINGS_NEWS_TICKER[row.symbol] || row.symbol;
+    const hasNews = ITEMS.some(item => item.t === newsTicker);
+    const newsButton = hasNews ? `<button class="calendar-nav-button earnings-news-button" type="button" data-earnings-news="${esc(newsTicker)}">查看新闻</button>` : '<span class="neutral">—</span>';
+    return `<tr><td class="cal-value">${esc(formatEarningsDate(row.date))}</td><td><span class="earnings-time-pill">${esc(earningsTimeLabel(row.time))}</span></td><td class="earnings-code">${esc(row.symbol)}</td><td><strong>${esc(row.cnName)}</strong><span class="earnings-company-en">${esc(row.name)}</span></td><td class="cal-actual">${formatEps(row.estimate)}</td><td class="cal-value">${esc(row.fiscal || '—')}</td><td>${newsButton}</td></tr>`;
+  }).join('')}</tbody></table></div>`;
+}
+function renderEarnings() {
+  const today = localDateStr();
+  const end = shiftDateStr(today,30);
+  const rows = upcomingEarningsRows();
+  const dates = new Set(rows.map(row => row.date)).size;
+  $('earningsSummary').textContent = earningsAllRows.length
+    ? `未来30天（${today} 至 ${end}） · ${dates} 个财报日 · ${rows.length} 家知名美股 · 来源 Alpha Vantage`
+    : earningsMessage;
+  $('macroStatus').textContent = earningsError && !earningsAllRows.length
+    ? '财报预告加载失败'
+    : `财报预告 · 未来30天（${today} 至 ${end}） · ${rows.length} 家知名美股`;
+  $('earningsTable').innerHTML = renderEarningsTable();
+}
+async function loadEarningsCalendar(force = false) {
+  if (earningsLoading) return;
+  setMacroPanelMode('earnings');
+  document.querySelectorAll('[data-macro]').forEach(button => {
+    const active = button.dataset.macro === 'earnings';
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  if (!force && earningsLoaded) { renderEarnings(); return; }
+  const cached = readEarningsCache();
+  if (!force && cached && Date.now() - Number(cached.savedAt || 0) < 6 * 60 * 60 * 1000) {
+    earningsAllRows = cached.rows;
+    earningsLoaded = true;
+    earningsError = '';
+    renderEarnings();
+    return;
+  }
+  earningsLoading = true;
+  earningsError = '';
+  const button = $('refreshMacro');
+  button.disabled = true;
+  button.setAttribute('aria-busy','true');
+  earningsMessage = '正在加载 Alpha Vantage 财报日历…';
+  renderEarnings();
+  try {
+    const response = await fetch(EARNINGS_URL,{cache:'no-store'});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const text = await response.text();
+    if (text.trim().startsWith('{')) {
+      let message = '数据源返回异常';
+      try { const json = JSON.parse(text); message = json.Information || json.Note || json['Error Message'] || message; } catch {}
+      throw new Error(message);
+    }
+    const rows = normalizeEarningsRows(parseEarningsCsv(text));
+    if (!rows.length) throw new Error('未返回知名美股财报数据');
+    earningsAllRows = rows;
+    earningsLoaded = true;
+    earningsError = '';
+    earningsMessage = '数据来源：Alpha Vantage 财报日历';
+    writeEarningsCache(rows);
+  } catch (error) {
+    if (cached && cached.rows.length) {
+      earningsAllRows = cached.rows;
+      earningsLoaded = true;
+      earningsMessage = '实时源暂不可用，显示最近缓存的财报日历';
+      } else {
+      earningsError = String(error.message || '连接财报日历失败').slice(0,120);
+      earningsLoaded = false;
+    }
+  } finally {
+    earningsLoading = false;
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+    renderEarnings();
   }
 }
 
@@ -1206,7 +1679,11 @@ applyTheme(currentTheme());
 document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click',() => {
   state.view = button.dataset.view;
   render();
-  if (state.view === 'news') loadMacroNews();
+  if (state.view === 'news') {
+    if (state.macro === 'data') loadCalendarData(false,!state.calendarDate);
+    else if (state.macro === 'earnings') loadEarningsCalendar();
+    else loadMacroNews();
+  }
 }));
 $('marketFilter').addEventListener('click',event => {
   const button = event.target.closest('[data-market]');
@@ -1220,12 +1697,38 @@ $('searchInput').addEventListener('input',event => {
 });
 $('rankUp').addEventListener('click',() => { state.rankDesc = true; render(); });
 $('rankDown').addEventListener('click',() => { state.rankDesc = false; render(); });
-$('refreshMacro').addEventListener('click',() => loadMacroNews(true));
+$('refreshMacro').addEventListener('click',() => { if (state.macro === 'data') loadCalendarData(true); else if (state.macro === 'earnings') loadEarningsCalendar(true); else loadMacroNews(true); });
 $('macroFilter').addEventListener('click',event => {
   const button = event.target.closest('[data-macro]');
   if (!button) return;
   state.macro = button.dataset.macro;
-  renderMacroNews();
+  if (state.macro === 'data') loadCalendarData(false,!state.calendarDate);
+  else if (state.macro === 'earnings') loadEarningsCalendar();
+  else renderMacroNews();
+});
+$('macroDataContent').addEventListener('click',event => {
+  if (event.target.closest('#retryCalendar')) { loadCalendarData(true); return; }
+  if (calendarLoading) return;
+  if (event.target.closest('#calendarPrevWeek')) { state.calendarDate = shiftDateStr(state.calendarDate || localDateStr(),-7); loadCalendarData(false); return; }
+  if (event.target.closest('#calendarNextWeek')) { state.calendarDate = shiftDateStr(state.calendarDate || localDateStr(),7); loadCalendarData(false); return; }
+  if (event.target.closest('#calendarToday')) { state.calendarDate = localDateStr(); loadCalendarData(false); return; }
+  const dayButton = event.target.closest('[data-calendar-day]');
+  if (dayButton) {
+    const day = dayButton.dataset.calendarDay;
+    if (day === state.calendarDate && calendarLoadedDate === day) return;
+    state.calendarDate = day;
+    loadCalendarData(false);
+  }
+});
+$('calendarDate').addEventListener('change',event => {
+  if (calendarLoading || !event.target.value) return;
+  state.calendarDate = event.target.value;
+  loadCalendarData(false);
+});
+$('macroEarningsContent').addEventListener('click',event => {
+  if (event.target.closest('#retryEarnings')) { loadEarningsCalendar(true); return; }
+  const newsButton = event.target.closest('[data-earnings-news]');
+  if (newsButton) openStock(newsButton.dataset.earningsNews);
 });
 $('macroContent').addEventListener('click',event => {
   if (event.target.closest('#retryMacro')) { loadMacroNews(true); return; }
