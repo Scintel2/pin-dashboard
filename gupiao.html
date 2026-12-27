@@ -64,7 +64,7 @@ h1,h2,.macro-heading,.dialog-title h2,.article-title,.price,.quote-price,.stat-v
   font-family:"Inter","SF Pro Display",-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI","Microsoft YaHei",sans-serif;
 }
 button,input,select { font:inherit; }
-button { color:inherit; }
+button { color:inherit; touch-action:manipulation; }
 button,a,input,select { -webkit-tap-highlight-color:transparent; }
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid rgba(94,106,210,.65); outline-offset:2px; }
 a { color:var(--primary-hover); }
@@ -2008,21 +2008,25 @@ function applyTheme(mode = 'auto',persist = false) {
   const auto = nextMode === 'auto';
   document.documentElement.dataset.theme = next;
   document.documentElement.dataset.themeMode = nextMode;
+  document.documentElement.style.colorScheme = next;
   if (persist) {
     try { localStorage.setItem(THEME_MODE_KEY,nextMode); } catch {}
   }
   const toggle = $('themeToggle');
   if (toggle) {
     toggle.setAttribute('aria-pressed',String(dark));
-    toggle.setAttribute('aria-label',auto ? `按北京时间自动${dark ? '黑夜' : '白天'}模式，点击切换主题模式` : `切换到${dark ? '白天' : '黑夜'}模式`);
-    toggle.title = auto ? `当前：按北京时间自动（${dark ? '黑夜' : '白天'}），点击切换为固定白天` : `当前：固定${dark ? '黑夜' : '白天'}，点击切换为固定${dark ? '白天' : '黑夜'}`;
+    toggle.setAttribute('aria-label',`当前为${auto ? (dark ? '自动黑夜' : '自动白天') : (dark ? '固定黑夜' : '固定白天')}模式，点击切换到${dark ? '白天' : '黑夜'}模式`);
+    toggle.title = `当前：${auto ? `按北京时间自动（${dark ? '黑夜' : '白天'}）` : `固定${dark ? '黑夜' : '白天'}`}，点击切换到${dark ? '白天' : '黑夜'}`;
   }
   const label = $('themeLabel');
   if (label) label.textContent = auto ? (dark ? '自动·黑夜' : '自动·白天') : (dark ? '固定黑夜' : '固定白天');
 }
+let themeToggleLastAt = 0;
 $('themeToggle').addEventListener('click',() => {
-  const mode = document.documentElement.dataset.themeMode || 'auto';
-  applyTheme(mode === 'auto' ? 'light' : (mode === 'light' ? 'dark' : 'auto'),true);
+  const now = Date.now();
+  if (now - themeToggleLastAt < 450) return;
+  themeToggleLastAt = now;
+  applyTheme(currentTheme() === 'dark' ? 'light' : 'dark',true);
 });
 function refreshAutoTheme() {
   if ((document.documentElement.dataset.themeMode || 'auto') !== 'auto') return;
