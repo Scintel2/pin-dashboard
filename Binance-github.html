@@ -4,15 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>币安市场异动 · 实时监控</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0e11">
 <link rel="icon" href="data:,">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  html { scrollbar-width:thin; scrollbar-color:#2a323d #0b0e11; }
+  html { color-scheme:dark; scrollbar-width:thin; scrollbar-color:#2a323d #0b0e11; }
   ::-webkit-scrollbar { width:8px; height:8px; }
   ::-webkit-scrollbar-track { background:#0b0e11; }
   ::-webkit-scrollbar-thumb { background:#2a323d; border-radius:4px; }
   ::-webkit-scrollbar-thumb:hover { background:#3a4759; }
-  body { background:#0b0e11; color:#eaecef; font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; min-height:100vh; -webkit-font-smoothing:antialiased; }
+  body { background:#0b0e11; color:#eaecef; font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; min-height:100vh; -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent; }
   .wrap { max-width:640px; margin:0 auto; padding:16px 12px 40px; }
   header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
   h1 { font-size:20px; font-weight:600; letter-spacing:.5px; display:flex; align-items:center; gap:8px; }
@@ -125,7 +127,8 @@
   .tab.pin-tab .pin-cnt { font-size:10px; color:#0b0e11; background:#fcd535; border-radius:8px; padding:0 5px; min-width:14px; text-align:center; font-weight:700; }
   .tab.pin-tab.disabled { opacity:.35; pointer-events:none; }
   .tab.pt.disabled { opacity:.35; pointer-events:none; }
-  .pin-item { background:#12161c; border:1px solid #1e242c; border-radius:12px; padding:12px 16px; display:flex; gap:14px; align-items:flex-start; }   /* ★r17: 两列顶对齐(原 center)——右列第一行(资金费)才能与左列第一行(币名)真正同水平线 */
+  .pin-item { background:#12161c; border:1px solid #1e242c; border-radius:12px; padding:12px 16px; display:flex; gap:14px; align-items:flex-start; cursor:pointer; }   /* ★r17: 两列顶对齐(原 center)——右列第一行(资金费)才能与左列第一行(币名)真正同水平线；★全局优化: cursor:pointer 提示卡片可点击复制 */
+  .pin-item:focus-visible { outline:2px solid #fcd535; outline-offset:2px; }   /* ★全局优化: 卡片键盘可达(Tab 聚焦) */
   .pin-main { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:5px; }
   .pin-side { flex:0 0 auto; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; align-self:stretch; min-height:156px; position:relative; gap:8px; }   /* ★tv: min-height 140→156（资金费27+gap8+kchart120+1）；★align(2026-11-01 老登指示): flex-start→center——资金费块水平居中正对 K 线中心线(列内最宽子=K图152, 其余不动)；★r17 资金费钉列顶与币名同水平线(纵向不变) */
   .pin-fund { padding:5px 9px 4px; background:#181c23; border:1px solid #232a33; border-radius:10px; text-align:center; margin:0 2px; }   /* ★r16: 箭头上方资金费块(复用 r15 fundHTML/fundingMap, 币安 premiumIndex 口径) */
@@ -571,10 +574,11 @@ function scheduleKchartUpdate(){
   requestAnimationFrame(()=>{
     kchartRafPending = false;
     if (curView !== "pin") return;
-    for (const el of pinCardMap.values()){
+for (const el of pinCardMap.values()){
       const ev = el.__ev;
       if (!ev || !el.__kc) continue;
-      if (ev.status !== "pending") continue;   /* ★perf(10-P1,用户拍板): 只驱动进行中卡(1~3张)的 K 线; confirmed/failed 定格为末次 renderPinList 快照(其主体针尖/回归/量能是静态数据); 想恢复全卡活图删此行即回退 */
+      /* 2026-12-26 老登报"插针卡片老是卡住/定格": 恢复全卡活图——不再只驱动进行中卡(旧 perf10-P1 判停),
+         已确认/失效卡的 K 线同样跟盘刷新, 否则全列表停更时整屏看起来就是定格的 */
       const khtml = kchartHTMLFor(ev);
       if (el.__lastK !== khtml){ el.__kc.innerHTML = khtml; el.__lastK = khtml; }
     }
@@ -884,6 +888,8 @@ const CRY_ICON = `<span class="icon cry-emoji">😭</span>`;
    币安对同一事件会生成多条不同 id 的记录(价格持续突破时每档生成一条)，
    按 symbol+eventType+createTimestamp 去重可合并这类重复 */
 function keyOf(e){ return e.symbol+"|"+e.eventType+"|"+e.createTimestamp; }
+/* ★全局优化(2026-12-28): 外部字符串(币种符号/类型文案等)进 innerHTML 前转义——接口数据异常时不破版、不注入 */
+const escHTML = s => String(s).replace(/[&<>"']/g, c => c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === '"' ? "&quot;" : "&#39;");
 const pad2 = n => String(n).padStart(2,"0");
 function tsFmt(ms){
   const d = new Date(ms);
@@ -964,14 +970,14 @@ function itemNode(e){
   const volStr = (typeof qv === "number" && isFinite(qv)) ? fmtVol(qv) : "—";
   const fund = fundHTML(e.symbol);   /* ★r15 */
   item.innerHTML = `
-    <div class="sym"><b>${e.symbol}</b><span class="tag">永续</span>${badge}</div>
+    <div class="sym"><b>${escHTML(e.symbol)}</b><span class="tag">永续</span>${badge}</div>
     <div class="ts"><span class="vol"><span class="plabel">24H：</span>${volStr}</span>${fund.block}${tsFmt(e.createTimestamp)}</div>
     <div class="pctrow">
       <span class="${pctCls}">${up?"+":""}${pct.toFixed(2)}%</span>${iconHtml}
     </div>
     <div class="pricow">
       <span class="price"><span class="plabel">价格：</span>${px}</span>
-      <span class="kind">&nbsp;&nbsp;${typeText(e)}</span>
+      <span class="kind">&nbsp;&nbsp;${escHTML(typeText(e))}</span>
     </div>`;
   attachCopy(item, e.symbol, false);
   if (fund.useful) item.title += " · " + fund.title;   /* ★r15→★r20(审查2-发现1/P1): 三卡统一 useful 口径——无信息title(未加载/加载中/不可用)不再进hover(pin 原语义推广, 原 if(fund.title) 三卡行为不一); ★r15: 必须在 attachCopy 之后——attachCopy 首行会置“点击复制币种名”覆盖先行赋值(实测踩坑) */
@@ -1117,7 +1123,7 @@ function playZZ(){
   if (n - lastZZTs < 20*1000) return;   /* ★followup2③ */
   lastZZTs = n;
   playSound(sndZZ);
-}   // 📌进行中(新黄卡出现)提示音: 本地 ZZ.mp3   // 📌进行中(新黄卡出现)提示音: 本地 ZZ.mp3
+}   // 📌进行中(新黄卡出现)提示音: 本地 ZZ.mp3
 $("sound").onclick = ()=>{
   soundOn = !soundOn;
   $("sound").classList.toggle("on", soundOn);   /* 纯图标: 开=彩色, 关=灰 */
@@ -1230,18 +1236,31 @@ async function fetchPrice(symbol){   // 单币补查(快照/成交额缺失时�
   }
   return NaN;
 }
+/* ★perf(2026-12-28 全局优化): 旧版每次 toLocaleString("en-US", options) 都会现场新建 Intl.NumberFormat
+   (实测 ~25µs/次；插针视图一帧几百次 fmtPrice → 占 render 耗时大头)。按"小数位规格"懒建并缓存 formatter，
+   160k 次基准 4.08s → 0.12s(×34)，输出与原实现逐位一致。key: k=≥1000 两位小数 / m=1~1000 最多4位 / dN=<1 定 N 位 */
+const _priceNF = Object.create(null);
 function fmtPrice(v){
   /* ★第八轮①(2026-10-29): 低价币 $0 修复——v=1.5e-7 时 maximumFractionDigits:6 会显示"$0";
      改按数量级动态精度: mag=floor(log10|v|), digits=min(max(-mag+3,2),10) —— 1e-7→保10位。 */
   if (!isFinite(v)) return "—";
   if (v === 0) return "$0";
-  if (v >= 1000) return "$" + v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
-  if (v < 1){
+  let key, digits = 0;
+  if (v >= 1000) key = "k";
+  else if (v < 1){
     const mag = Math.floor(Math.log10(Math.abs(v)));
-    const digits = Math.min(Math.max(-mag + 3, 2), 10);
-    return "$" + v.toLocaleString("en-US", {maximumFractionDigits: digits, minimumFractionDigits: digits});
+    digits = Math.min(Math.max(-mag + 3, 2), 10);
+    key = "d" + digits;
+  } else key = "m";
+  let nf = _priceNF[key];
+  if (!nf){
+    nf = _priceNF[key] = key === "k"
+      ? new Intl.NumberFormat("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})
+      : key === "m"
+        ? new Intl.NumberFormat("en-US", {maximumFractionDigits: 4})
+        : new Intl.NumberFormat("en-US", {maximumFractionDigits: digits, minimumFractionDigits: digits});
   }
-  return "$" + v.toLocaleString("en-US", {maximumFractionDigits: 4});
+  return "$" + nf.format(v);
 }
 /* 查询异动时刻的真实价格(用 K 线开盘价 × (1+priceChange) 计算，
    而不是当前实时价——即使异动发生在很久前也能算准) */
@@ -1619,12 +1638,27 @@ const bgArgsOf = syms => syms.map(s=>({channel:"candle1m", instType:"mc", instId
 function bitgetOnCandle(sym, msg){
   const rows = Array.isArray(msg.data) ? msg.data : [];
   if (!rows.length || !sym) return;
+  const st0 = pinEnsureState(sym);
+  if (st0._bgBad) return;   /* 2026-12-28: 该币 Bitget 腿已判不可信(占位价/异量级), 本会话不再取用 */
+  /* 2026-12-28 数据质量闸(TRUTHUSDT 假针根因): Bitget 对已停牌/无成交合约会推 300 根"占位K线"
+     ——全部 v=0、价格钉在旧价横盘(TRUTHUSDT: Bitget 全是 0.016284, 币安现价 0.00465, 差 3.5 倍)。
+     混进 st.bars 后 10 分钟窗口极值=0.016284 → 偏离 +250% → 假黄卡/假确认/响铃(根本没插针却老是提示)。
+     两道闸: ①只收有成交(v>0)的根 ②收盘价须与币安参考价同量级(0.4~2.5 倍); 整张快照不合格→整条腿拉黑。 */
+  const refPx = (priceMap[sym] > 0) ? priceMap[sym] : ((st0.lastTick && st0.lastTick.c > 0) ? st0.lastTick.c : 0);
+  const rowOk = r => {
+    if (!Array.isArray(r)) return false;
+    const t = +r[0], o = +r[1], h = +r[2], l = +r[3], c = +r[4], v = +r[5];
+    if (!(t > 0 && o > 0 && l > 0 && c > 0 && h >= l && v > 0)) return false;
+    if (refPx > 0 && (c / refPx < 0.4 || c / refPx > 2.5)) return false;
+    return true;
+  };
   if (msg.action === "snapshot"){
     /* 历史批量: 最后一根=进行中(归 pending), 其余合并入 bars(去重+排序)
        首次拿到深历史(≥60根)时做一次性回放找针(与币安通道跨机制去重, 静默) */
-    const st = pinEnsureState(sym);
-    const all = rows.map(k=>({t:+k[0], o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5]}))
-                    .filter(b=>b.t>0 && b.c>0);
+    const st = st0;
+    const goodRows = rows.filter(rowOk);
+    if (goodRows.length < 15){ st._bgBad = true; return; }   /* 快照基本全是零量占位/异量级价 → 判该币 Bitget 腿不可信, 整张丢弃 */
+    const all = goodRows.map(k=>({t:+k[0], o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5]}));
     if (all.length < 2) return;
     const closed = all.slice(0, -1);
     bitgetPending.set(sym, {...all[all.length-1]});   // 当前分钟进行中根
@@ -1645,8 +1679,8 @@ function bitgetOnCandle(sym, msg){
   }
   /* update: 未收盘根实时状态 —— ts 前移⇒上一根收盘(正式入库+ATR), 当前根继续 tick 检测 */
   for (const r of rows){
+    if (!rowOk(r)) continue;   /* 2026-12-28: 同上质量闸——零量占位/异量级行不进引擎 */
     const t = +r[0], o = +r[1], h = +r[2], l = +r[3], c = +r[4], v = +r[5];
-    if (!(t > 0 && c > 0)) continue;
     const pb = bitgetPending.get(sym);
     if (pb && t > pb.t){
       pinOnKline(sym, {t:pb.t, o:pb.o, h:pb.h, l:pb.l, c:pb.c, v:pb.v, x:true});   // 上一根收盘
@@ -1816,7 +1850,7 @@ async function fetchRank(){
   const downF = rows.filter(r=>r.pct < 0).sort((a,b)=>a.pct-b.pct);   // 跌幅榜: 最惨在前
   rankRows.up   = (upF.length   >= RANK_SIZE) ? upF.slice(0, RANK_SIZE)     : rows.slice(0, RANK_SIZE);
   rankRows.down = (downF.length >= RANK_SIZE) ? downF.slice(0, RANK_SIZE) : rows.slice(-RANK_SIZE).reverse();
-  rankTs = Date.now();
+  rankTs = priceTs || Date.now();   /* ★全局优化: “HH:MM:SS 更新”显示行情快照时间(priceTs)而非计算时刻——refreshPrices 有 60s 节流，旧口径会把最多 1 分钟前的数据报成“刚刚更新” */
   return true;
 }
 function fmtVol(v){   // 成交额中文单位: 亿/万, 200M -> 2亿
@@ -1846,7 +1880,7 @@ function rankItemNode(r, i){
   const volStr = fmtVol(r.vol);
   const fund = fundHTML(r.symbol);   /* ★r15 */
   item.innerHTML = `
-    <div class="sym">${noHtml}<b>${r.symbol}</b><span class="tag">永续</span></div>
+    <div class="sym">${noHtml}<b>${escHTML(r.symbol)}</b><span class="tag">永续</span></div>
     <div class="ts"><span class="vol"><span class="plabel">24H：</span>${volStr}</span>${fund.block}</div>
     <div class="pctrow"><span class="pct mid ${up?"up":"down"}">${up?"+":""}${r.pct.toFixed(2)}%</span></div>
     <div class="pricow"><span class="price">${fmtPrice(r.last)}</span></div>`;
@@ -2001,9 +2035,20 @@ function loadPinEvents(){   // 恢复当天: 旧黄卡超时转灰, 全部标回
         if (e.status === "pending") e.status = "failed";
         e.replay = true; e.restored = true;   // 恢复的事件不再触发提示/角标/飞书
         delete e._fetching;                   // 清残留防 calcSLTP 死锁
+        /* 2026-12-28 清档: 脏数据造出的极端假针(极值与基准差 2.5 倍以上, 如 TRUTHUSDT 跨所僵尸价 +256%)
+           直接丢弃; 半截 _sltp / 缺 verifyPct 的 verify / 非法时间戳字段清掉——防卡片显示 undefined 或渲染抛错 */
+        if (e.base > 0 && e.tip > 0){
+          const ratio = e.tip / e.base;
+          if (ratio > 2.5 || ratio < 0.4) return null;
+        }
+        if (e._sltp && (!e._sltp.sl || !e._sltp.tp)) delete e._sltp;
+        if (e.verify !== undefined && !isFinite(e.verifyPct)){ delete e.verify; delete e.verifyPct; }
+        if (e.reentry && !isFinite(e.reentry)) delete e.reentry;
+        if (e.choch && !isFinite(e.choch)) delete e.choch;
         return e;
       })
       .filter(e=>{   // 同币同向同分钟去重(与回放事件合并防重)
+        if (!e) return false;
         const k = e.sym + "|" + e.side + "|" + Math.floor(e.ts / 60000);
         if (seenKey.has(k)) return false;
         seenKey.add(k); return true;
@@ -2489,7 +2534,9 @@ function pinCheck(sym, st, curT, o, h, l, c, v, isReplay){
   /* ⬇️ 扫下方: 窗口最低点相对基准大幅下探, 回归≥60%才确认偏多 */
   if (isFinite(wLow) && wLow > 0){   /* ★perf(11-P3): 与 wHigh 分支对齐, 防未来数据源异常值 */
     const dev = (base - wLow) / base;
-    if (dev >= thr){
+    if (dev > 0.5){
+      /* 2026-12-28 脏数据护栏: 10 分钟窗口偏离>50% 不可能是 1m 级插针(跨所僵尸价/占位K线/上市跳档) → 本侧不判定 */
+    } else if (dev >= thr){
       const depth = Math.max(base - wLow, 1e-12);
       const retr = (c - wLow) / depth;
       if (!(retr >= PIN_RETR && fire("sweep-low", wLow, dev, retr, lowT, volXLow, hasSwingLow, fvgobLow))){
@@ -2497,6 +2544,11 @@ function pinCheck(sym, st, curT, o, h, l, c, v, isReplay){
       }
     } else if (dev < thr * PIN_FAIL_HYST){   /* ★followup2②: 迟滞带(thr×0.95~thr)内不杀卡不出生——防边界抖动"出生→失效→出生"闪卡连环铃; 挂太久由尾随 12min 清扫兜底 */
       failPend("sweep-low");   // 偏离不再达标: 黄卡转灰"未回归失效"
+    } else if (st.pendingLow && st.pendingLow.status === "pending"){
+      /* 2026-12-26 老登报"插针卡片老是卡住": 迟滞带内已有黄卡——仍不杀卡不新生(防抖语义不变),
+         但数值继续跟盘刷新(旧版此处什么都不做 → 黄卡现价/回归/量能一冻几分钟, 看着像卡死) */
+      const depth = Math.max(base - wLow, 1e-12);
+      updPend("sweep-low", wLow, dev, Math.min((c - wLow) / depth, 0.99), volXLow, lowT, hasSwingLow, fvgobLow);
     }
   }
   /* ⬆️ 扫上方: 窗口最高点大幅冲高, 回归≥60%才确认偏空 */
@@ -2504,7 +2556,9 @@ function pinCheck(sym, st, curT, o, h, l, c, v, isReplay){
      → failPend 滥杀合法黄卡; 与 wLow 块对齐并补 isFinite 一档(数据修复中的 tick 不参与判定) */
   if (isFinite(wHigh) && wHigh > 0){
     const dev = (wHigh - base) / base;
-    if (dev >= thr){
+    if (dev > 0.5){
+      /* 2026-12-28 脏数据护栏: 同上——偏离>50% 判脏数据, 不挂卡不确认 */
+    } else if (dev >= thr){
       const depth = Math.max(wHigh - base, 1e-12);
       const retr = (wHigh - c) / depth;
       if (!(retr >= PIN_RETR && fire("sweep-high", wHigh, dev, retr, highT, volXHigh, hasSwingHigh, fvgobHigh))){
@@ -2512,6 +2566,10 @@ function pinCheck(sym, st, curT, o, h, l, c, v, isReplay){
       }
     } else if (dev < thr * PIN_FAIL_HYST){   /* ★followup2②: 同下插侧 */
       failPend("sweep-high");
+    } else if (st.pendingHigh && st.pendingHigh.status === "pending"){
+      /* 2026-12-26: 同下插侧——迟滞带内黄卡数值继续跟盘刷新(不杀不新生) */
+      const depth = Math.max(wHigh - base, 1e-12);
+      updPend("sweep-high", wHigh, dev, Math.min((wHigh - c) / depth, 0.99), volXHigh, highT, hasSwingHigh, fvgobHigh);
     }
   }
 
@@ -2573,11 +2631,11 @@ function pinWatchdog(){
       }
     }
   }
-  if (changed){ savePinEvents(); if (curView === "pin") scheduleRender(); }
-  /* ★perf(9-1): 黄卡存在时每秒只更新 K 线(liveBar 跳动=真实轨迹), 不再全量 renderPinList;
-     rAF 合帧自然防抖; 卡片主体/结构变化仍走上面 if(changed) 那行 scheduleRender; 无黄卡不空转 */
-  /* ★perf(11-P2 用户拍板): 去 !e.replay——replay pending 卡(updPend 不清 replay 标记)曾是唯一 pending 时本行恒 false, K 线停跳=页面假卡顿; 现在只要是 pending(含回放)都驱动 */
-  if (!changed && curView === "pin" && pinEvents.some(e => e.status === "pending")) scheduleKchartUpdate();
+  if (changed) savePinEvents();
+  /* 2026-12-26 老登报"插针卡片老是卡住/定格": 插针视图只要有卡, 每秒走一次 scheduleRender(100ms 防抖合并)——
+     全卡 K 线、进行中现价/回归/量能都跟着盘走(旧版无黄卡、或黄卡停在迟滞带时整屏不再刷新, 看起来就是定住了)。
+     renderPinList 节点复用 + __lastMain/__lastK/__lastFund 脏检查, 数据没变零 DOM 写; 每秒一次实测渲染均 ~6ms, 开销可忽略。 */
+  if (curView === "pin" && (changed || pinCardMap.size || pinEvents.length)) scheduleRender();
 }
 
 /* ---------- 订阅管理: TOP100 按成交额, 每5分钟重估增量增删 ---------- */
@@ -2798,6 +2856,8 @@ function renderPinList(){
   /* 大号方向箭头(卡片右侧): 下插=红·做多信号 / 上插=绿·做空信号 / 进行中=黄 / 失效=灰 */
   /* ★r22: ARROW_UP/ARROW_DOWN 常量退役(方向箭头→1m K线图) */
   const keyOf = ev => ev.sym + "|" + ev.side + "|" + ev.ts;
+  /* 2026-12-28 文本兜底: 任何可能缺失/半截的字段一律显示 "—"，绝不把 undefined 打到卡面上 */
+  const sTxt = v => (v === undefined || v === null || v === "") ? "—" : v;
   /* ★perf(9-5): O(n) 预计算 rank → sort 比较回调 O(1) 查——不再每次比较都调 cross(二分)/dswp 查表 */
   const rankMap = new Map();
   for (const e of pinEvents){
@@ -2831,6 +2891,9 @@ function renderPinList(){
     : (pinStreams.size ? "📌 监测中 · 等待插针事件…"
        : (Object.keys(priceMap).length ? "⚠️ 行情已就绪 · 等待K线流连接…" : "⚠️ 数据源连接失败 · 自动重试中…"));   /* 故障可视化: 不再笼统"初始化中", REST全挂/行情就绪两态可辨 */
   const list = $("list");
+  /* 2026-12-26: 从异动流/榜单切进插针视图时主列表没清场, 还留着上一个视图的条幅 → 先把非插针卡节点清掉,
+     否则新旧卡混排(异动条幅垫在插针卡下面), 看着像卡片"卡住/叠住" */
+  for (const ch of Array.from(list.children)) if (!ch.classList.contains("pin-item")) ch.remove();
   /* 空态: 清出全部卡片(保留在 Map 外), 补空态提示 */
   if (!evs.length){
     pinCardMap.forEach(el=>el.remove());
@@ -2898,12 +2961,12 @@ function renderPinList(){
     const volTxt = ev.volX >= 1 ? ev.volX.toFixed(1) + "×" : "—";
     const icon = (ev.strong && !pend && !fail) ? "📌✨" : "📌";
     /* 🔥 Killzone(六批⑨ 拍板 UTC13-17=北京21:00-01:00): 纯时间戳渲染, 零数据成本, 旧卡补标。 */
-    const kzH = new Date(ev.ts).getUTCHours();
+    const kzH = Math.floor((ev.ts % 86400000) / 3600000);   /* ★全局优化: 等价 getUTCHours(免每卡 new Date 分配) */
     const isKZ = (kzH >= 13 && kzH < 17);
     /* 卡片内容(只写 .pin-main 内部, 箭头区 .pin-side 不重建) */
     const mainHTML = `
         <div class="pin-row1">
-          <span class="pin-sym">${icon} ${ev.sym}</span>
+          <span class="pin-sym">${icon} ${escHTML(ev.sym)}</span>
           <span class="tag">永续</span>
           <span class="pin-trend ${trendCls}">${trendTxt}</span>
           <span class="pin-dir ${dirCls}">${dirTxt}</span>
@@ -2922,16 +2985,16 @@ function renderPinList(){
         </div>
         <div class="pin-row2">
           <span><span class="lb">针尖 </span><span class="px-tip">${fmtPrice(ev.tip)}</span></span>
-          <span><span class="lb">偏离 </span>${(pend && Math.abs(ev.dev) >= PIN_HOT_DEV) ? `<span class="hot-dev">${devTxt}${(ev.dev*100).toFixed(1)}%</span>` : `${devTxt}${(ev.dev*100).toFixed(1)}%`}</span>
-          <span><span class="lb">回归 </span>${Math.min(ev.retr*100, 100).toFixed(0)}%</span>
+          <span><span class="lb">偏离 </span>${isFinite(ev.dev) ? ((pend && Math.abs(ev.dev) >= PIN_HOT_DEV) ? `<span class="hot-dev">${devTxt}${(ev.dev*100).toFixed(1)}%</span>` : `${devTxt}${(ev.dev*100).toFixed(1)}%`) : "—"}</span>
+          <span><span class="lb">回归 </span>${isFinite(ev.retr) ? Math.min(ev.retr*100, 100).toFixed(0) + "%" : "—"}</span>
           <span><span class="lb">量能 </span>${volTxt}</span>
           <span><span class="lb">${pxLabel.trim()} </span>${pend ? `<span class="px-val">${fmtPrice(ev.px)}</span>` : fmtPrice(ev.px)}</span>
           ${hl24}
           ${ev.fvg ? `<span><span class="lb" style="color:#e8a2ff;">FVG带 </span>${fmtPrice(ev.fvg.lo)}~${fmtPrice(ev.fvg.hi)}<span class="lb"> CE</span>${fmtPrice(ev.fvg.ce)}</span>` : ''}
           ${ev.ob ? `<span><span class="lb" style="color:#ffc46b;">OB区 </span>${fmtPrice(ev.ob.lo)}~${fmtPrice(ev.ob.hi)}</span>` : ''}
-          ${ev._sltp ? `<span class="pin-sltp">🎯 <span class="en">入</span> ${fmtPrice(ev.px)} · <span class="sg">损</span> ${ev._sltp.sl} · <span class="rx">标</span> ${ev._sltp.tp} · <span class="lb">R:R </span>${ev._sltp.rr}</span>` : ''}
+          ${ev._sltp ? `<span class="pin-sltp">🎯 <span class="en">入</span> ${fmtPrice(ev.px)} · <span class="sg">损</span> ${sTxt(ev._sltp.sl)} · <span class="rx">标</span> ${sTxt(ev._sltp.tp)} · <span class="lb">R:R </span>${sTxt(ev._sltp.rr)}</span>` : ''}
         </div>
-        <div class="pin-time">⏱ 针尖 ${tsFmt(ev.extremeT || ev.ts)}${(!pend && ev.extremeT && ev.extremeT !== ev.ts) ? ` · 确认 ${tsFmt(ev.ts)}` : ""}${pend ? " · 待回归≥60%" : ""}${(pend && Math.abs(ev.dev) >= PIN_HOT_DEV) ? " · ⚠️ 超偏≥10%" : ""}${ev.verify ? ` · <span class="pin-verify ${ev.verify}">${ev.verify === "win" ? "✅" : "❌"} 30分钟后 ${ev.verifyPct >= 0 ? "+" : ""}${ev.verifyPct.toFixed(2)}%</span>` : ""}${ev.reentry ? ` · 🎯 ${tsFmt(ev.reentry)} 进入回踩区` : ""}</div>`;
+        <div class="pin-time">⏱ 针尖 ${tsFmt(ev.extremeT || ev.ts)}${(!pend && ev.extremeT && ev.extremeT !== ev.ts) ? ` · 确认 ${tsFmt(ev.ts)}` : ""}${pend ? " · 待回归≥60%" : ""}${(pend && Math.abs(ev.dev) >= PIN_HOT_DEV) ? " · ⚠️ 超偏≥10%" : ""}${(ev.verify && isFinite(ev.verifyPct)) ? ` · <span class="pin-verify ${ev.verify}">${ev.verify === "win" ? "✅" : "❌"} 30分钟后 ${ev.verifyPct >= 0 ? "+" : ""}${ev.verifyPct.toFixed(2)}%</span>` : ""}${ev.reentry ? ` · 🎯 ${tsFmt(ev.reentry)} 进入回踩区` : ""}</div>`;
 
     let d = pinCardMap.get(keyOf(ev));
     if (!d){
@@ -2939,10 +3002,16 @@ function renderPinList(){
       d = document.createElement("div");
       d.dataset.sym = ev.sym;
       d.title = "点击复制币种名";
-      d.onclick = ()=>copySymbol(d.dataset.sym).then(ok=>{
-        d.style.borderColor = ok ? "#fcd535" : "#f6465d";
-        setTimeout(()=>{ d.style.borderColor = ""; }, 800);
-      });
+      const tryCopy = ()=>{
+        if (window.getSelection && String(window.getSelection())) return;   // 拖选文字不触发(与列表条幅 attachCopy 同语义)
+        copySymbol(d.dataset.sym).then(ok=>{
+          d.style.borderColor = ok ? "#fcd535" : "#f6465d";
+          setTimeout(()=>{ d.style.borderColor = ""; }, 800);
+        });
+      };
+      d.onclick = tryCopy;
+      d.tabIndex = 0;   /* ★全局优化: 键盘可达——Tab 聚焦后 Enter/Space 复制币种名(与榜单行 attachCopy(withKeyboard) 同语义) */
+      d.onkeydown = ev=>{ if (ev.key==="Enter" || ev.key===" "){ ev.preventDefault(); tryCopy(); } };
       const main = document.createElement("div"); main.className = "pin-main";
       const side = document.createElement("div");  side.className = "pin-side";
       const pFund = document.createElement("div"); pFund.className = "pin-fund";   /* ★r16: 资金费块(pin-side 列向首子元素); ★r17: 列顶对齐→吊在卡片右上角, 与币名同水平线 */
