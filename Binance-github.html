@@ -1402,10 +1402,14 @@ function doPostCard(){
 function sendPinCard(ev){   /* ★r25(审查8-中5·行为澄清): trend=na(未加载)时 pinIsCross 返 false → 仍推送, 卡面趋势行如实显示「⏳ 趋势加载」;
                                意图=强针(量能/偏离判)本身即信号, 不吞; 若要改「na 不推」在下行补一条 ev.trend==="na" 拦截即可 */
   if (!feishuOn || !ev || !ev.strong || ev.replay || pinIsCross(ev)) return;
+  const sym = ev.sym || ev.symbol || "—";   /* ★2026-12-30 修: 插针事件字段名是 sym(旧版错写 ev.symbol → 标题/标签全是 undefined) */
   const isLow = ev.side === "sweep-low";
   const icon = isLow ? "⬇️" : "⬆️";
   const col  = isLow ? "red" : "green";   // 红涨绿跌: 扫下方=偏多=红 / 扫上方=偏空=绿(2026-11-01 误改已回滚)
-  const ti = trendAt(ev.sym, ev.ts);
+  const ti = trendAt(sym, ev.ts);
+  const devTxt = isFinite(ev.dev) ? (isLow ? "-" : "+") + Math.abs(ev.dev * 100).toFixed(1) + "%" : "—";
+  const retrTxt = isFinite(ev.retr) ? Math.min(Math.max(ev.retr * 100, 0), 100).toFixed(0) + "%" : "—";
+  const volTxt = isFinite(ev.volX) && ev.volX >= 1 ? ev.volX.toFixed(1) + "×" : "—";
   let trendTxt = "⏳ 趋势加载";
   if (ti.dir === "up" || ti.dir === "down"){
     const sgn = ti.deg >= 0 ? "+" : "−";
@@ -1413,17 +1417,17 @@ function sendPinCard(ev){   /* ★r25(审查8-中5·行为澄清): trend=na(未�
   } else if (ti.dir === "flat") trendTxt = `➖ 横盘 ${ti.deg >= 0 ? "+" : "−"}${Math.abs(ti.deg)}°`;
   const card = {
     schema: "2.0",
-    header: {template: "red", title: {tag: "plain_text", content: `✨ 强插针 ${ev.symbol} 永续`}},
+    header: {template: "red", title: {tag: "plain_text", content: `✨ 强插针 ${sym} 永续`}},
     body: {elements: [
       {tag: "div", text: {tag: "lark_md", text_size: "large", content:
         `${icon} **${isLow ? "扫下方 · 偏多" : "扫上方 · 偏空"}**\n` +
         `<font color='${col}'>针尖 ${fmtPrice(ev.tip)}</font>\n` +
-        `<font color='grey'>偏离 ${isLow ? "-" : "+"}${(ev.dev*100).toFixed(1)}% · 回归 ${Math.min(ev.retr*100, 100).toFixed(0)}%</font>\n` +
-        `<font color='grey'>量能 ${ev.volX >= 1 ? ev.volX.toFixed(1)+"×" : "—"} · 基准价 ${fmtPrice(ev.base)}</font>\n` +
+        `<font color='grey'>偏离 ${devTxt} · 回归 ${retrTxt}</font>\n` +
+        `<font color='grey'>量能 ${volTxt} · 基准价 ${fmtPrice(ev.base)}</font>\n` +
         `<font color='grey'>${trendTxt} · ⏱ ${tsFmt(ev.ts)}</font>`}}
     ]}
   };
-  postCard(card, `✨强插针 ${ev.symbol}(${isLow ? "多" : "空"})`);
+  postCard(card, `✨强插针 ${sym}(${isLow ? "多" : "空"})`);
 }
 
 /* ---------- 数据处理 ---------- */
