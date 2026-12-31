@@ -283,6 +283,21 @@ const REST_BASES = [
 ];
 let restBaseIdx = 0;
 let restThrottleUntil = 0;   // 全局限流锁: 遇 418/429/too-many-requests 锁 60s，避免继续请求维持封禁
+/* ★2026-12-31 数据源修复: REST 全源失效(镜像域名 DNS 没了 / 证书不匹配)后的冷却窗——期间不再逐个重试死源;
+   K线历史改由币安官方现货行情域(data-api.binance.vision, 境内可达, CORS *)兜底, 实时行情由 WS 主连接兜底(见 connectWS)。 */
+let restDeadUntil = 0;
+const SPOT_KLINES_BASE = "https://data-api.binance.vision/api/v3/klines";
+async function spotKlinesFallback(path){
+  const ctl = new AbortController();
+  const tm = setTimeout(()=>ctl.abort(), 8000);
+  try{
+    const r = await fetch(SPOT_KLINES_BASE + path.slice("/fapi/v1/klines".length), {cache:"no-store", signal: ctl.signal});
+    if (!r.ok) return null;
+    const j = await r.json();
+    return Array.isArray(j) && j.length ? j : null;
+  }catch(_){ return null; }
+  finally{ clearTimeout(tm); }
+}
 /* 任一源触发限流后暂停全部源 60s：这些入口最终都指向币安后端，保守防封，有意为之。 */
 function tunnelFapi(base, path){
   return new Promise((resolve, reject)=>{
@@ -371,39 +386,62 @@ function tunnelFapi(base, path){
     };
   });
 }
+let restProbing = null;   /* ★2026-12-31 数据源修复: 单飞探测——镜像全挂时几十个并发调用(pinInitHistory 批次等)只放一个去试源,
+                             其余等结果后直接走兜底/复用, 不再把死域并发重打几十遍(实测 771 条报错 → 只剩 1 轮探测) */
 async function fapi(path){   // fapi 路径请求；HTTP 直连或 WebSocket 隧道统一轮换，首个成功源保持粘性
   if (Date.now() < restThrottleUntil) return null;
-  const tryOnce = async (base)=>{
-    if (base.startsWith("wss://")) return tunnelFapi(base, path);
-    const ctl = new AbortController();
-    const tm = setTimeout(()=>ctl.abort(), 8000);
-    try{
-      const r = await fetch(base + path + (path.includes("?") ? "&" : "?") + "_t=" + Date.now(), {cache:"no-store", signal: ctl.signal});
-      if (r.status === 418 || r.status === 429){ restThrottleUntil = Date.now() + 60000; return {__ban:true}; }
-      const j = await r.json();
-      if (j && (j.code === -1003 || /too many requests|banned/i.test(String(j.msg || "")))){ restThrottleUntil = Date.now() + 60000; return {__ban:true}; }
-      return j;
-    } finally { clearTimeout(tm); }
-  };
-  const n = REST_BASES.length;
-  for (let k = 0; k < n; k++){
-    const i = (restBaseIdx + k) % n;
-    try{
-      const j = await tryOnce(REST_BASES[i]);
-      if (j && j.__ban) return null;
-      if (j !== null && j !== undefined){ restBaseIdx = i; return j; }
-    }catch(_){}
+  const needKlines = path.startsWith("/fapi/v1/klines");
+  const afterDead = ()=> needKlines ? spotKlinesFallback(path) : null;
+  if (Date.now() < restDeadUntil) return afterDead();   // 冷却窗内: 不试死源, 只有 K线 走现货兜底
+  if (restProbing){
+    try{ await restProbing; }catch(_){}
+    if (Date.now() < restDeadUntil) return afterDead();   // 前一个探测已判全挂 → 直接兜底
   }
-  return null;
+  const probe = (async ()=>{
+    const tryOnce = async (base)=>{
+      if (base.startsWith("wss://")) return tunnelFapi(base, path);
+      const ctl = new AbortController();
+      const tm = setTimeout(()=>ctl.abort(), 8000);
+      try{
+        const r = await fetch(base + path + (path.includes("?") ? "&" : "?") + "_t=" + Date.now(), {cache:"no-store", signal: ctl.signal});
+        if (r.status === 418 || r.status === 429){ restThrottleUntil = Date.now() + 60000; return {__ban:true}; }
+        const j = await r.json();
+        if (j && (j.code === -1003 || /too many requests|banned/i.test(String(j.msg || "")))){ restThrottleUntil = Date.now() + 60000; return {__ban:true}; }
+        return j;
+      } finally { clearTimeout(tm); }
+    };
+    const n = REST_BASES.length;
+    for (let k = 0; k < n; k++){
+      const i = (restBaseIdx + k) % n;
+      try{
+        const j = await tryOnce(REST_BASES[i]);
+        if (j && j.__ban) return {__ban:true};
+        if (j !== null && j !== undefined){ restBaseIdx = i; return j; }
+      }catch(_){}
+    }
+    /* ★2026-12-31 数据源修复: 全源都失败 → 进 120s 冷却窗, 避免每个请求把死域重打一遍(8s 超时+满屏报错);
+       K线历史退回币安官方现货行情域(1m/5m/15m K线格式与 fapi 完全一致), 实时仍走 WS 主连接 */
+    restDeadUntil = Date.now() + 120000;
+    console.warn("[数据源] fapi REST 全源不可用，冷却 120s；K线历史改走币安现货行情域兜底");
+    return null;
+  })();
+  restProbing = probe.finally(()=>{ restProbing = null; });
+  const j = await restProbing;
+  if (j && j.__ban) return null;
+  if (j !== null && j !== undefined) return j;
+  return afterDead();
 }
 /* ★r15(2026-10-31): 资金费数据层——币安口径 /fapi/v1/premiumIndex 全市场数组(lastFundingRate+nextFundingTime),
    复用 fapi() 镜像轮换+限流锁; 60s 拉一次(费率 4h/8h 结算才变, 60s 足够且不吃流量);
    缓存 fundingMap, 渲染层缺数显 "—"。倒计时进 title(hover), 卡片本体 4 位小数去尾零。 */
 let fundingMap = {}, fundOk = null;   /* ★r20(审查2-发现3): 三态 null=未尝试(首帧显示 …加载中, 修旧版 false 初值误报 ✕) | true=最近成功 | false=最近失败 */
+let fundWsTs = 0;   /* ★2026-12-31: WS 全市场 !markPrice@arr@1s 最近一次喂入资金费时刻(新鲜则不再打 REST premiumIndex) */
 let fundRetryCount = 0, fundRetryTimer = null;   /* ★r20(审查2-发现2): 失败短退避记账(3s/6s/9s 上限3)——补位 5min 周期空窗, 与 bootPrices 3s 家族对齐 */
 async function refreshFunding(){
+  if (Date.now() - fundWsTs < 120000) return;   /* ★2026-12-31: WS markPrice 流正在喂全市场资金费(1s 级), 不再打 REST */
   const j = await fapi("/fapi/v1/premiumIndex");
   if (!Array.isArray(j) || !j.length){
+    if (Date.now() - fundWsTs < 120000) return;   /* 失败但 WS 已喂到资金费 → 不把 fundOk 打成 false(防资金费位闪 ✕) */
     /* ★r18(审查P0加固): 失败不再静默——fundOk 反映最近一次拉取结果(修正旧版"成功后一直 true、接口挂了仍 true"语义漏洞);
        j=null=限流/网络(锁内秒回), j=对象=接口返回非数组(未代理嫌疑)——console.warn 区分二者; 保留旧 fundingMap 不清空(限流场景防 ✕/-- 来回闪烁, 费率 4h 才变, 旧值不致失真) */
     fundOk = false;
@@ -1565,6 +1603,47 @@ function wsIngest(mover){
     }, 200);
   }
 }
+/* ★2026-12-31 数据源修复: 全市场 24h 行情改由 WS !ticker@arr 喂入(镜像 REST 域名失效/证书错时的正路)。
+   字段与 REST /fapi/v1/ticker/24hr 同名: c=lastPrice, P=priceChangePercent, q=quoteVolume, h=highPrice, l=lowPrice;
+   该流按 144 个币一片、约 5~6 秒轮完全市场 → 分片并进 priceMap/volMap/chgMap, 不再依赖 REST ticker。 */
+let tickerWsBooted = false;
+function applyTickerArr(arr){
+  let n = 0;
+  for (const d of arr){
+    if (!d || !d.s) continue;
+    const p = parseFloat(d.c);
+    if (isFinite(p)){ priceMap[d.s] = p; n++; }
+    const qv = parseFloat(d.q); if (isFinite(qv)) volMap[d.s] = qv;
+    const cg = parseFloat(d.P); if (isFinite(cg)) chgMap[d.s] = cg;
+    const hp = parseFloat(d.h); if (isFinite(hp)) highMap[d.s] = hp;
+    const lp = parseFloat(d.l); if (isFinite(lp)) lowMap[d.s] = lp;
+  }
+  if (!n) return;
+  priceTs = Date.now();
+  if (!tickerWsBooted){
+    tickerWsBooted = true;
+    priceBootOk = true;            // 价格表就绪 → 让 bootPrices 的 REST 重试循环自动停
+    pinBoot();                     // 初始化插针监测(内部幂等)
+    pinRefreshTab();
+    if (curView === "pin") scheduleRender();
+  }
+}
+/* ★2026-12-31 数据源修复: 全市场资金费/标记价由 WS !markPrice@arr@1s 喂入(替代 REST /fapi/v1/premiumIndex)。
+   该流实测交替推 全量747条 与 274条 两份(同一秒内) → 必须并入 fundingMap 而不能整体替换, 否则币数在 747/274 之间乱跳;
+   r=lastFundingRate, T=nextFundingTime, p=markPrice —— 与 REST 字段口径一致(×100 转 %) */
+function applyMarkPriceArr(arr){
+  let n = 0;
+  for (const d of arr){
+    if (!d || !d.s) continue;
+    const rate = parseFloat(d.r);
+    fundingMap[d.s] = { rate: isFinite(rate) ? rate*100 : NaN, next: +d.T || 0, mark: +d.p || 0 };
+    n++;
+  }
+  if (!n) return;
+  fundOk = true; fundWsTs = Date.now();
+  fundRetryCount = 0;
+  if (fundRetryTimer){ clearTimeout(fundRetryTimer); fundRetryTimer = null; }
+}
 function connectWS(){
   /* ★第十一轮⑥: CONNECTING 防重入(见声明处注释) */
   if (wsConnecting) return;
@@ -1582,7 +1661,7 @@ function connectWS(){
     /* 订阅实时流: 镜像腿=私有topMovers异动流+aggTrade保活+kline插针流;
        官方腿(VPN/代理环境实测可达)无topMovers私有流——带上会被官方以非法流名拒绝整个SUBSCRIBE, 连上却零数据;
        故官方腿只订标准流(aggTrade保活+kline), 插针监测不受影响, 仅异动流暂停。 */
-    const params = ["btcusdt@aggTrade", ...Array.from(pinStreams)];
+    const params = ["btcusdt@aggTrade", "!ticker@arr", "!markPrice@arr@1s", ...Array.from(pinStreams)];   /* ★2026-12-31 数据源修复: +全市场24h ticker +全市场资金费, 镜像 REST 挂了行情也不缺 */
     if (!officialLeg) params.unshift("topMovers");
     ws.send(JSON.stringify({method:"SUBSCRIBE", params, id:1}));
     setStatus("live");
@@ -1611,6 +1690,13 @@ function connectWS(){
       /* ★ 插针监测: 1m kline 标准流(未收盘K线每秒推送一次) */
       else if (msg && msg.stream && msg.stream.endsWith("@kline_1m") && msg.data && msg.data.k){
         pinOnKline(msg.data.s, msg.data.k);
+      }
+      /* ★2026-12-31 数据源修复: 全市场行情改由 WS 主力供给(镜像 REST 全挂也不缺行情/资金费) */
+      else if (msg && msg.stream === "!ticker@arr" && Array.isArray(msg.data)){
+        applyTickerArr(msg.data);
+      }
+      else if (msg && msg.stream === "!markPrice@arr@1s" && Array.isArray(msg.data)){
+        applyMarkPriceArr(msg.data);
       }
     }catch(_){}
   };
