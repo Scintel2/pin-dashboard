@@ -1044,7 +1044,10 @@ function render(){
   list.innerHTML = "";
   if (!rows.length){
     const d = document.createElement("div");
-    d.className = "empty"; d.textContent = "📭 当前筛选暂无异动";
+    d.className = "empty";
+    /* ★2026-12-31: REST 异动历史已不可用(镜像挂了), 首屏只靠 WS 实时推送逐条进来, 开头几十秒列表天然是空的——
+       旧文案"当前筛选暂无异动"容易被当成数据源没修好, 改成明确告知"正在等实时推送" */
+    d.textContent = movers.length ? "📭 当前筛选暂无异动" : "⏳ 正在等待实时异动推送（有新异动会自动出现）…";
     list.appendChild(d); __renderCount(__t0); return;
   }
   const frag = document.createDocumentFragment();
@@ -1911,6 +1914,7 @@ fetchMovers(true);
 bootPrices();   // ★ 价格表独立启动(标准接口 24hr ticker), 插针监测不依赖 topMovers 异动接口
 connectWS();
 connectWS2();
+render();       /* ★2026-12-31: 先画一次空态占位(不靠 REST 历史也有提示, 不再白屏等推送) */
 
 /* ---------- 24H 合约涨跌幅榜(与价格表合流共用同一拉取: 每轮只拉一次全量 ticker) ---------- */
 const RANK_SIZE    = 20;        // 每榜条数
